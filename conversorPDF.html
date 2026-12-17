@@ -3,231 +3,133 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Ferramentas profissionais para gerar senhas, pessoas fictícias, contagem de caracteres e datas">
+    <meta name="description" content="Converta PDF em imagens e imagens em PDF direto no navegador.">
     <link rel="icon" type="image/png" sizes="16x16" href="Imagem/pesquisa.png">
-    <title>Work tools | Ferramentas Profissionais</title>
-    <link rel="stylesheet" href="Style/Styles.css">
-    <link rel="stylesheet" href="Style/styleHeader.css">
-    <link rel="stylesheet" href="Style/conversorPDF.css">
-    <link rel="stylesheet" href="Style/styleFooter.css">
+    <title>Conversor de PDF · Work Tools</title>
+    <script src="Js/theme.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="Style/app.css">
+    <link rel="stylesheet" href="Style/arquivos.css">
     <script defer src="Js/script.js"></script>
     <script defer src="Js/conversorPDF.js"></script>
-    <!-- Bibliotecas necessárias -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
-    <header class="main-header">
-        <div class="container header-content">
-            <button class="back-button" onclick="window.location.href='index.html'">
-                <i class="fas fa-arrow-left"></i>
+<body data-page="conversorPdf">
+<div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn menu-btn" data-action="menu" aria-label="Abrir menu"><i class="fa-solid fa-bars"></i></button>
+            <div class="topbar-title">
+                <h1><i class="fa-solid fa-file-pdf"></i> Conversor de PDF</h1>
+                <p>PDF para imagens e imagens para PDF, processado localmente</p>
+            </div>
+            <button id="toggleTheme" class="icon-btn theme-toggle" aria-label="Alternar tema" title="Alternar tema">
+                <i class="fa-solid fa-moon"></i><i class="fa-solid fa-sun"></i>
             </button>
-            <div class="page-header-title">
-                <h1 class="page-title">
-                    <i class="fa-solid fa-arrow-right-arrow-left"></i> Conversor de PDF 
-                </h1>
-                <p class="page-subtitle"><center>Selecione um arquivo PDF para converter</center></p>
-            </div>
-            <button id="toggleTheme" class="toggle-theme" aria-label="Alternar tema">
-                <i class="fas fa-moon"></i>
-            </button>
-        </div>
-    </header>
+        </header>
 
-    <div class="converter-container">
-        <!-- Tabs -->
-        <div class="converter-tabs">
-            <button class="tab-btn active" data-tab="pdf-to-images">📄 PDF → Imagens</button>
-            <button class="tab-btn" data-tab="images-to-pdf">🖼️ Imagens → PDF</button>
-        </div>
-
-        <!-- Upload -->
-        <div class="upload-area" id="uploadArea">
-            <div class="upload-content">
-                <span class="upload-icon">📂</span>
-                <h3>Arraste seus arquivos aqui</h3>
-                <p class="upload-hint">ou clique para selecionar</p>
-                <input type="file" id="fileInput" multiple style="display: none;">
-            </div>
-        </div>
-
-        <!-- Grid PDF para Imagens -->
-        <div class="conversion-grid active" id="pdf-to-images">
-            <div class="conversion-card" data-conversion="pdf-to-png">
-                <div class="card-icon">🖼️</div>
-                <h4>PDF para PNG</h4>
-                <p>Alta qualidade com transparência</p>
-                <span class="format-badge">PNG</span>
-            </div>
-            <div class="conversion-card" data-conversion="pdf-to-jpg">
-                <div class="card-icon">📸</div>
-                <h4>PDF para JPG</h4>
-                <p>Compactado e compatível</p>
-                <span class="format-badge">JPG</span>
-            </div>
-            <div class="conversion-card" data-conversion="pdf-to-jpeg">
-                <div class="card-icon">📷</div>
-                <h4>PDF para JPEG</h4>
-                <p>Formato JPEG padrão</p>
-                <span class="format-badge">JPEG</span>
-            </div>
-            <div class="conversion-card" data-conversion="pdf-to-webp">
-                <div class="card-icon">🌐</div>
-                <h4>PDF para WEBP</h4>
-                <p>Formato moderno da web</p>
-                <span class="format-badge">WEBP</span>
-            </div>
-            <div class="conversion-card" data-conversion="pdf-to-bmp">
-                <div class="card-icon">🎨</div>
-                <h4>PDF para BMP</h4>
-                <p>Bitmap sem compressão</p>
-                <span class="format-badge">BMP</span>
-            </div>
-            <div class="conversion-card" data-conversion="pdf-to-gif">
-                <div class="card-icon">🎞️</div>
-                <h4>PDF para GIF</h4>
-                <p>Para animações simples</p>
-                <span class="format-badge">GIF</span>
-            </div>
-            <div class="conversion-card" data-conversion="pdf-to-tiff">
-                <div class="card-icon">📇</div>
-                <h4>PDF para TIFF</h4>
-                <p>Alta qualidade profissional</p>
-                <span class="format-badge">TIFF</span>
-            </div>
-            <div class="conversion-card" data-conversion="pdf-to-avif">
-                <div class="card-icon">✨</div>
-                <h4>PDF para AVIF</h4>
-                <p>Última geração</p>
-                <span class="format-badge">AVIF</span>
-            </div>
-            <div class="conversion-card" data-conversion="pdf-to-heic">
-                <div class="card-icon">📱</div>
-                <h4>PDF para HEIC</h4>
-                <p>Alta eficiência (iOS)</p>
-                <span class="format-badge">HEIC</span>
-            </div>
-        </div>
-
-        <!-- Grid Imagens para PDF -->
-        <div class="conversion-grid" id="images-to-pdf">
-            <div class="conversion-card" data-conversion="png-to-pdf">
-                <div class="card-icon">🖼️</div>
-                <h4>PNG para PDF</h4>
-                <p>Imagens com transparência</p>
-                <span class="format-badge">PDF</span>
-            </div>
-            <div class="conversion-card" data-conversion="jpg-to-pdf">
-                <div class="card-icon">📸</div>
-                <h4>JPG para PDF</h4>
-                <p>Fotos e imagens</p>
-                <span class="format-badge">PDF</span>
-            </div>
-            <div class="conversion-card" data-conversion="jpeg-to-pdf">
-                <div class="card-icon">📷</div>
-                <h4>JPEG para PDF</h4>
-                <p>Formato JPEG padrão</p>
-                <span class="format-badge">PDF</span>
-            </div>
-            <div class="conversion-card" data-conversion="webp-to-pdf">
-                <div class="card-icon">🌐</div>
-                <h4>WEBP para PDF</h4>
-                <p>Imagens da web</p>
-                <span class="format-badge">PDF</span>
-            </div>
-            <div class="conversion-card" data-conversion="bmp-to-pdf">
-                <div class="card-icon">🎨</div>
-                <h4>BMP para PDF</h4>
-                <p>Bitmap sem perdas</p>
-                <span class="format-badge">PDF</span>
-            </div>
-            <div class="conversion-card" data-conversion="gif-to-pdf">
-                <div class="card-icon">🎞️</div>
-                <h4>GIF para PDF</h4>
-                <p>Animações e gráficos</p>
-                <span class="format-badge">PDF</span>
-            </div>
-            <div class="conversion-card" data-conversion="tiff-to-pdf">
-                <div class="card-icon">📇</div>
-                <h4>TIFF para PDF</h4>
-                <p>Alta resolução</p>
-                <span class="format-badge">PDF</span>
-            </div>
-            <div class="conversion-card" data-conversion="avif-to-pdf">
-                <div class="card-icon">✨</div>
-                <h4>AVIF para PDF</h4>
-                <p>Formato moderno</p>
-                <span class="format-badge">PDF</span>
-            </div>
-            <div class="conversion-card" data-conversion="heic-to-pdf">
-                <div class="card-icon">📱</div>
-                <h4>HEIC para PDF</h4>
-                <p>Fotos de iPhone</p>
-                <span class="format-badge">PDF</span>
-            </div>
-        </div>
-
-        <!-- Lista de Arquivos -->
-        <div class="files-list" id="filesList">
-            <h4>Arquivos Selecionados:</h4>
-            <div id="selectedFiles"></div>
-        </div>
-
-        <!-- Toast -->
-        <div class="toast-container" id="toastContainer"></div>
-
-        <!-- Modal de Download -->
-        <div class="modal" id="downloadModal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h3>✅ Conversão Concluída!</h3>
-                    <button class="modal-close" onclick="converter.closeModal()">×</button>
+        <main class="content">
+            <div class="converter-container">
+                <!-- Tabs -->
+                <div class="converter-tabs segmented">
+                    <button class="tab-btn active" data-tab="pdf-to-images"><i class="fa-solid fa-file-pdf"></i> PDF → Imagens</button>
+                    <button class="tab-btn" data-tab="images-to-pdf"><i class="fa-regular fa-images"></i> Imagens → PDF</button>
                 </div>
-                <div class="modal-body">
-                    <p id="modalMessage"></p>
-                    <div class="download-list" id="downloadList"></div>
+
+                <div class="card">
+                    <!-- Upload -->
+                    <div class="upload-area drop-zone" id="uploadArea">
+                        <div class="upload-content">
+                            <span class="upload-icon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+                            <h3>Arraste seus arquivos aqui</h3>
+                            <p class="upload-hint">ou clique para selecionar</p>
+                            <input type="file" id="fileInput" multiple style="display: none;">
+                        </div>
+                    </div>
+
+                    <div class="section-label mt-3">Escolha a conversão</div>
+
+                    <!-- Grid PDF para Imagens -->
+                    <div class="conversion-grid active" id="pdf-to-images">
+                        <div class="conversion-card" data-conversion="pdf-to-png"><div class="card-icon"><i class="fa-regular fa-image"></i></div><h4>PDF para PNG</h4><p>Alta qualidade com transparência</p><span class="format-badge">PNG</span></div>
+                        <div class="conversion-card" data-conversion="pdf-to-jpg"><div class="card-icon"><i class="fa-solid fa-camera"></i></div><h4>PDF para JPG</h4><p>Compactado e compatível</p><span class="format-badge">JPG</span></div>
+                        <div class="conversion-card" data-conversion="pdf-to-jpeg"><div class="card-icon"><i class="fa-solid fa-camera-retro"></i></div><h4>PDF para JPEG</h4><p>Formato JPEG padrão</p><span class="format-badge">JPEG</span></div>
+                        <div class="conversion-card" data-conversion="pdf-to-webp"><div class="card-icon"><i class="fa-solid fa-globe"></i></div><h4>PDF para WEBP</h4><p>Formato moderno da web</p><span class="format-badge">WEBP</span></div>
+                        <div class="conversion-card" data-conversion="pdf-to-bmp"><div class="card-icon"><i class="fa-solid fa-palette"></i></div><h4>PDF para BMP</h4><p>Bitmap sem compressão</p><span class="format-badge">BMP</span></div>
+                        <div class="conversion-card" data-conversion="pdf-to-gif"><div class="card-icon"><i class="fa-solid fa-film"></i></div><h4>PDF para GIF</h4><p>Para animações simples</p><span class="format-badge">GIF</span></div>
+                        <div class="conversion-card" data-conversion="pdf-to-tiff"><div class="card-icon"><i class="fa-regular fa-file-image"></i></div><h4>PDF para TIFF</h4><p>Alta qualidade profissional</p><span class="format-badge">TIFF</span></div>
+                        <div class="conversion-card" data-conversion="pdf-to-avif"><div class="card-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div><h4>PDF para AVIF</h4><p>Última geração</p><span class="format-badge">AVIF</span></div>
+                        <div class="conversion-card" data-conversion="pdf-to-heic"><div class="card-icon"><i class="fa-solid fa-mobile-screen"></i></div><h4>PDF para HEIC</h4><p>Alta eficiência (iOS)</p><span class="format-badge">HEIC</span></div>
+                    </div>
+
+                    <!-- Grid Imagens para PDF -->
+                    <div class="conversion-grid" id="images-to-pdf">
+                        <div class="conversion-card" data-conversion="png-to-pdf"><div class="card-icon"><i class="fa-regular fa-image"></i></div><h4>PNG para PDF</h4><p>Imagens com transparência</p><span class="format-badge">PDF</span></div>
+                        <div class="conversion-card" data-conversion="jpg-to-pdf"><div class="card-icon"><i class="fa-solid fa-camera"></i></div><h4>JPG para PDF</h4><p>Fotos e imagens</p><span class="format-badge">PDF</span></div>
+                        <div class="conversion-card" data-conversion="jpeg-to-pdf"><div class="card-icon"><i class="fa-solid fa-camera-retro"></i></div><h4>JPEG para PDF</h4><p>Formato JPEG padrão</p><span class="format-badge">PDF</span></div>
+                        <div class="conversion-card" data-conversion="webp-to-pdf"><div class="card-icon"><i class="fa-solid fa-globe"></i></div><h4>WEBP para PDF</h4><p>Imagens da web</p><span class="format-badge">PDF</span></div>
+                        <div class="conversion-card" data-conversion="bmp-to-pdf"><div class="card-icon"><i class="fa-solid fa-palette"></i></div><h4>BMP para PDF</h4><p>Bitmap sem perdas</p><span class="format-badge">PDF</span></div>
+                        <div class="conversion-card" data-conversion="gif-to-pdf"><div class="card-icon"><i class="fa-solid fa-film"></i></div><h4>GIF para PDF</h4><p>Animações e gráficos</p><span class="format-badge">PDF</span></div>
+                        <div class="conversion-card" data-conversion="tiff-to-pdf"><div class="card-icon"><i class="fa-regular fa-file-image"></i></div><h4>TIFF para PDF</h4><p>Alta resolução</p><span class="format-badge">PDF</span></div>
+                        <div class="conversion-card" data-conversion="avif-to-pdf"><div class="card-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div><h4>AVIF para PDF</h4><p>Formato moderno</p><span class="format-badge">PDF</span></div>
+                        <div class="conversion-card" data-conversion="heic-to-pdf"><div class="card-icon"><i class="fa-solid fa-mobile-screen"></i></div><h4>HEIC para PDF</h4><p>Fotos de iPhone</p><span class="format-badge">PDF</span></div>
+                    </div>
+
+                    <!-- Lista de Arquivos -->
+                    <div class="files-list" id="filesList">
+                        <h4>Arquivos selecionados</h4>
+                        <div id="selectedFiles"></div>
+                    </div>
+
+                    <!-- Progresso -->
+                    <div class="progress-area" id="progressArea" style="display: none;">
+                        <div class="progress-info">
+                            <span class="progress-filename">Convertendo…</span>
+                            <span class="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Botões -->
+                    <div class="action-buttons">
+                        <button class="btn btn-ghost" id="clearBtn"><i class="fa-solid fa-eraser"></i> Limpar</button>
+                        <button class="btn btn-primary" id="convertBtn"><i class="fa-solid fa-arrows-rotate"></i> Converter agora</button>
+                    </div>
                 </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" onclick="converter.closeModal()">Fechar</button>
-                    <button class="btn btn-primary" id="downloadAllBtn">Download Todos</button>
+
+                <!-- Toast -->
+                <div class="toast-container" id="toastContainer"></div>
+
+                <!-- Modal de Download -->
+                <div class="modal" id="downloadModal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3><i class="fa-solid fa-circle-check"></i> Conversão concluída</h3>
+                            <button class="modal-close" onclick="converter.closeModal()">×</button>
+                        </div>
+                        <div class="modal-body">
+                            <p id="modalMessage"></p>
+                            <div class="download-list" id="downloadList"></div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" onclick="converter.closeModal()">Fechar</button>
+                            <button class="btn btn-primary" id="downloadAllBtn"><i class="fa-solid fa-download"></i> Baixar todos</button>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
+        </main>
 
-        <!-- Progresso -->
-        <div class="progress-area" id="progressArea" style="display: none;">
-            <div class="progress-info">
-                <span class="progress-filename">Convertendo...</span>
-                <span class="progress-percentage">0%</span>
-            </div>
-            <div class="progress-bar">
-                <div class="progress-fill" style="width: 0%;"></div>
-            </div>
-        </div>
-
-        <!-- Botões -->
-        <div class="action-buttons">
-            <button class="btn btn-secondary" id="clearBtn">Limpar</button>
-            <button class="btn btn-primary" id="convertBtn">Converter Agora</button>
-        </div>
+        <footer class="footer">
+            <span>Work Tools</span>
+            <span>A conversão acontece inteiramente no seu navegador.</span>
+        </footer>
     </div>
-
-    <footer class="main-footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-logo">
-                    <i class="fas fa-tools"></i>
-                    <span>Work tools</span>
-                </div>
-                <p class="footer-copyright">
-                    &copy; 2024 Work tools. Todos os direitos reservados.
-                </p>
-                <p class="footer-disclaimer">
-                    Ferramentas para fins profissionais e de desenvolvimento.
-                </p>
-            </div>
-        </div>
-    </footer>
+</div>
 </body>
 </html>

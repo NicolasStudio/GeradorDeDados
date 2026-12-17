@@ -3,186 +3,112 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Contador de caracteres profissional - Analise textos com precisão e obtenha métricas detalhadas">
+    <meta name="description" content="Contador de caracteres, palavras, linhas e bytes, com gerador de texto de tamanho exato.">
     <link rel="icon" type="image/png" sizes="16x16" href="Imagem/pesquisa.png">
-    <title>Contador de Caracteres | Work tools</title>
-    
-    <link rel="stylesheet" href="Style/Styles.css">
-    <link rel="stylesheet" href="Style/styleHeader.css">
-    <link rel="stylesheet" href="Style/styleFooter.css">
+    <title>Contador de Caracteres · Work Tools</title>
+    <script src="Js/theme.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="Style/app.css">
     <link rel="stylesheet" href="Style/contadorCaractere.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
     <script defer src="Js/script.js"></script>
     <script defer src="Js/scriptContadorCaractere.js"></script>
 </head>
-<body>
-    <header class="main-header">
-        <div class="container header-content">
-            <button class="back-button" onclick="window.location.href='index.html'">
-                <i class="fas fa-arrow-left"></i>
+<body data-page="caracteres">
+<div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn menu-btn" data-action="menu" aria-label="Abrir menu"><i class="fa-solid fa-bars"></i></button>
+            <div class="topbar-title">
+                <h1><i class="fa-solid fa-text-height"></i> Contador de Caracteres</h1>
+                <p>Conte em tempo real e gere textos com tamanho exato para testar limites de campo</p>
+            </div>
+            <button id="toggleTheme" class="icon-btn theme-toggle" aria-label="Alternar tema" title="Alternar tema">
+                <i class="fa-solid fa-moon"></i><i class="fa-solid fa-sun"></i>
             </button>
-            <div class="page-header-title">
-                <h1 class="page-title">
-                    <i class="fas fa-text-height"></i> Contador de Caracteres
-                </h1>
-                <p class="page-subtitle">Análise textual completa</p>
+        </header>
+
+        <main class="content">
+            <div class="layout-aside">
+                <section class="card">
+                    <div class="editor">
+                        <textarea id="texto" class="input" placeholder="Digite ou cole seu texto aqui…" spellcheck="false" autofocus></textarea>
+                        <div class="editor-bar">
+                            <span><strong id="contador">0</strong> caracteres</span>
+                            <span id="limiteInfo" class="limit-info hidden"></span>
+                            <span class="spacer"></span>
+                            <button class="btn btn-ghost btn-sm" id="btnCopiar"><i class="fa-regular fa-copy"></i> Copiar</button>
+                            <button class="btn btn-ghost btn-sm" id="btnLimpar"><i class="fa-solid fa-eraser"></i> Limpar</button>
+                        </div>
+                        <div class="limit-bar hidden" id="limiteBarra"><span></span></div>
+                    </div>
+
+                    <div class="grid grid-4 mt-3" style="gap: 10px;">
+                        <div class="stat"><div class="stat-label">Com espaços</div><div class="stat-value" id="sComEspacos">0</div></div>
+                        <div class="stat"><div class="stat-label">Sem espaços</div><div class="stat-value" id="sSemEspacos">0</div></div>
+                        <div class="stat"><div class="stat-label">Palavras</div><div class="stat-value" id="sPalavras">0</div></div>
+                        <div class="stat"><div class="stat-label">Linhas</div><div class="stat-value" id="sLinhas">0</div></div>
+                        <div class="stat"><div class="stat-label">Frases</div><div class="stat-value" id="sFrases">0</div></div>
+                        <div class="stat"><div class="stat-label">Parágrafos</div><div class="stat-value" id="sParagrafos">0</div></div>
+                        <div class="stat"><div class="stat-label">Bytes (UTF-8)</div><div class="stat-value" id="sBytes">0</div></div>
+                        <div class="stat"><div class="stat-label">Tempo de leitura</div><div class="stat-value" id="sLeitura">0 s</div></div>
+                    </div>
+                </section>
+
+                <aside class="stack">
+                    <section class="card">
+                        <h2 class="card-title" style="margin-bottom: 12px;"><i class="fa-solid fa-sliders"></i> Opções</h2>
+                        <div class="stack">
+                            <div class="field">
+                                <label class="label" for="limite">Limite de caracteres</label>
+                                <input id="limite" class="input" type="number" min="0" placeholder="Ex.: 255">
+                                <span class="hint">Mostra quanto falta ou quanto passou do limite.</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="optIgnorarNumeros">
+                                <span class="track"></span>
+                                Ignorar números na contagem
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <h2 class="card-title" style="margin-bottom: 6px;"><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar texto de teste</h2>
+                        <p class="card-subtitle" style="margin-bottom: 14px;">Cria um texto com o número exato de caracteres.</p>
+                        <div class="stack">
+                            <div class="field">
+                                <label class="label" for="gerarQtd">Caracteres</label>
+                                <input id="gerarQtd" class="input" type="number" min="1" max="1000000" value="255">
+                            </div>
+                            <div class="field">
+                                <label class="label" for="gerarTipo">Tipo</label>
+                                <select id="gerarTipo" class="input">
+                                    <option value="lorem">Lorem ipsum</option>
+                                    <option value="regua">Régua (1234567890…)</option>
+                                    <option value="posicao">Marcadores de posição (…10…20…)</option>
+                                    <option value="repetido">Caractere repetido</option>
+                                </select>
+                            </div>
+                            <div class="field hidden" id="campoCaractere">
+                                <label class="label" for="gerarChar">Caractere</label>
+                                <input id="gerarChar" class="input mono" type="text" maxlength="2" value="a">
+                            </div>
+                            <div class="row">
+                                <button class="btn btn-secondary" id="btnGerar" style="flex: 1;"><i class="fa-solid fa-pen"></i> Inserir</button>
+                                <button class="btn btn-ghost" id="btnGerarCopiar" title="Gerar e copiar sem alterar o editor"><i class="fa-regular fa-copy"></i> Copiar</button>
+                            </div>
+                        </div>
+                    </section>
+                </aside>
             </div>
-            <button id="toggleTheme" class="toggle-theme" aria-label="Alternar tema">
-                <i class="fas fa-moon"></i>
-            </button>
-        </div>
-    </header>
+        </main>
 
-    <main class="page-container">
-        <div class="content-card">
-            <div class="card-header">
-                <h2 class="card-title">
-                    <i class="fas fa-chart-bar"></i> Análise de Texto
-                </h2>
-                <p class="card-description">
-                    Insira seu texto abaixo para obter uma análise completa com diversas métricas.
-                </p>
-            </div>
-
-            <div class="form-group">
-                <div class="textarea-container">
-                    <textarea 
-                        id="myTextArea" 
-                        class="form-control textarea-large"
-                        placeholder="Digite ou cole seu texto aqui..."
-                        rows="8"
-                        autofocus
-                    ></textarea>
-                    <div class="textarea-footer">
-                        <span class="char-count-info">
-                            <i class="fas fa-keyboard"></i> 
-                            Caracteres: <span id="contador" class="count-value">0</span>
-                        </span>
-                        <button class="btn btn-text" onclick="limparCampo()">
-                            <i class="fas fa-broom"></i> Limpar Campo
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="analysis-results">
-                <h3 class="section-title">
-                    <i class="fas fa-chart-pie"></i> Estatísticas Detalhadas
-                </h3>
-                
-                <div class="stats-grid">
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-font"></i>
-                        </div>
-                        <div class="stat-content">
-                            <h4>Caracteres com Espaços</h4>
-                            <div class="stat-value" id="countWithSpaces">0</div>
-                        </div>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-text-width"></i>
-                        </div>
-                        <div class="stat-content">
-                            <h4>Caracteres sem Espaços</h4>
-                            <div class="stat-value" id="countWithoutSpaces">0</div>
-                        </div>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-paragraph"></i>
-                        </div>
-                        <div class="stat-content">
-                            <h4>Palavras</h4>
-                            <div class="stat-value" id="wordCount">0</div>
-                        </div>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-sentence"></i>
-                        </div>
-                        <div class="stat-content">
-                            <h4>Sentenças</h4>
-                            <div class="stat-value" id="sentenceCount">0</div>
-                        </div>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-file-alt"></i>
-                        </div>
-                        <div class="stat-content">
-                            <h4>Linhas</h4>
-                            <div class="stat-value" id="lineCount">0</div>
-                        </div>
-                    </div>
-
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-clock"></i>
-                        </div>
-                        <div class="stat-content">
-                            <h4>Tempo de Leitura</h4>
-                            <div class="stat-value" id="readingTime">0 min</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="advanced-options">
-                <h3 class="section-title">
-                    <i class="fas fa-sliders-h"></i> Opções
-                </h3>
-                
-                <div class="options-grid">
-                    <div class="option-item">
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="countSpaces" checked>
-                            Incluir espaços na contagem
-                        </label>
-                    </div>
-                    
-                    <div class="option-item">
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="ignoreNumbers">
-                            Ignorar números
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <div class="action-buttons">
-                <button class="btn btn-primary" onclick="copiarTexto()">
-                    <i class="fas fa-copy"></i> Copiar Texto
-                </button>
-                
-                <button class="btn btn-secondary" onclick="exportarDados()">
-                    <i class="fas fa-download"></i> Exportar Estatísticas
-                </button>
-            </div>
-        </div>
-    </main>
-
-    <footer class="main-footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-logo">
-                    <i class="fas fa-tools"></i>
-                    <span>Work tools</span>
-                </div>
-                <p class="footer-copyright">
-                    &copy; 2024 Contador de Caracteres | Work tools
-                </p>
-                <p class="footer-disclaimer">
-                    Ferramenta profissional para análise e contagem de texto.
-                </p>
-            </div>
-        </div>
-    </footer>
+        <footer class="footer">
+            <span>Work Tools</span>
+            <span>Emojis e acentos contam como 1 caractere; os bytes mostram o tamanho real em UTF-8.</span>
+        </footer>
+    </div>
+</div>
 </body>
 </html>

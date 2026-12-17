@@ -1,217 +1,155 @@
-// Funções específicas para Gerador de Senhas
+// =========================================================
+// Gerador de senhas — usa crypto.getRandomValues (não Math.random)
+// =========================================================
 
-// Conjuntos de caracteres
-const caracteres = {
+const CONJUNTOS = {
     maiusculas: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
     minusculas: 'abcdefghijklmnopqrstuvwxyz',
     numeros: '0123456789',
-    simbolos: '!@#$%&*'
 };
+const AMBIGUOS = /[0OoIl1|]/g;
 
-// Atualizar valor do range
-function atualizarValorRange() {
-    const tamanho = document.getElementById('tamanhoSenha').value;
-    document.getElementById('tamanhoValue').textContent = `${tamanho} caracteres`;
+// Inteiro uniforme em [0, max) sem viés de módulo
+function randInt(max) {
+    const limite = Math.floor(0x100000000 / max) * max;
+    const buf = new Uint32Array(1);
+    let x;
+    do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limite);
+    return x % max;
 }
 
-// Gerar uma senha
-function gerarSenha() {
-    // Obter configurações
-    const tamanho = parseInt(document.getElementById('tamanhoSenha').value);
-    const incluirMaiusculas = document.getElementById('incluirMaiusculas').checked;
-    const incluirMinusculas = document.getElementById('incluirMinusculas').checked;
-    const incluirNumeros = document.getElementById('incluirNumeros').checked;
-    const incluirSimbolos = document.getElementById('incluirSimbolos').checked;
-    
-    // Verificar se pelo menos um tipo está selecionado
-    if (!incluirMaiusculas && !incluirMinusculas && !incluirNumeros && !incluirSimbolos) {
-        alert('Selecione pelo menos um tipo de caractere!');
-        return;
+function embaralhar(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = randInt(i + 1);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
     }
-    
-    // Construir conjunto de caracteres disponíveis
-    let caracteresDisponiveis = '';
-    
-    if (incluirMaiusculas) caracteresDisponiveis += caracteres.maiusculas;
-    if (incluirMinusculas) caracteresDisponiveis += caracteres.minusculas;
-    if (incluirNumeros) caracteresDisponiveis += caracteres.numeros;
-    if (incluirSimbolos) caracteresDisponiveis += caracteres.simbolos;
-    
-    // Verificar se há caracteres disponíveis
-    if (caracteresDisponiveis.length === 0) {
-        alert('Não há caracteres disponíveis para gerar a senha! Verifique as configurações.');
-        return;
-    }
-    
-    // Gerar senha
-    let senha = '';
-    for (let i = 0; i < tamanho; i++) {
-        const randomIndex = Math.floor(Math.random() * caracteresDisponiveis.length);
-        senha += caracteresDisponiveis[randomIndex];
-    }
-    
-    // Exibir senha
-    const campoSenha = document.getElementById('caixaResposta');
-    campoSenha.value = senha;
-    
-    // Adicionar animação
-    campoSenha.style.transform = 'scale(1.02)';
-    campoSenha.style.boxShadow = '0 6px 20px rgba(37, 99, 235, 0.3)';
-    
-    setTimeout(() => {
-        campoSenha.style.transform = '';
-        campoSenha.style.boxShadow = '';
-    }, 300);
+    return arr;
 }
 
-// Gerar múltiplas senhas
-function gerarMultiplasSenhas() {
-    // Primeiro verificar se pode gerar uma senha
-    const incluirMaiusculas = document.getElementById('incluirMaiusculas').checked;
-    const incluirMinusculas = document.getElementById('incluirMinusculas').checked;
-    const incluirNumeros = document.getElementById('incluirNumeros').checked;
-    const incluirSimbolos = document.getElementById('incluirSimbolos').checked;
-    
-    if (!incluirMaiusculas && !incluirMinusculas && !incluirNumeros && !incluirSimbolos) {
-        alert('Selecione pelo menos um tipo de caractere!');
-        return;
+function montarGrupos(cfg) {
+    const grupos = [];
+    const limpar = s => [...new Set(cfg.evitarAmbiguos ? s.replace(AMBIGUOS, '') : s)].join('');
+    if (cfg.maiusculas) grupos.push(limpar(CONJUNTOS.maiusculas));
+    if (cfg.minusculas) grupos.push(limpar(CONJUNTOS.minusculas));
+    if (cfg.numeros) grupos.push(limpar(CONJUNTOS.numeros));
+    if (cfg.simbolos && cfg.listaSimbolos) grupos.push(limpar(cfg.listaSimbolos.replace(/\s/g, '')));
+    return grupos.filter(g => g.length > 0);
+}
+
+function gerarSenha(cfg) {
+    const grupos = montarGrupos(cfg);
+    if (!grupos.length) return null;
+    const todos = [...new Set(grupos.join(''))].join('');
+    const chars = [];
+    if (cfg.cadaTipo) grupos.forEach(g => chars.push(g[randInt(g.length)]));
+    while (chars.length < cfg.tamanho) chars.push(todos[randInt(todos.length)]);
+    return embaralhar(chars).slice(0, cfg.tamanho).join('');
+}
+
+// Entropia teórica em bits = tamanho × log2(tamanho do alfabeto)
+function entropia(cfg) {
+    const alfabeto = new Set(montarGrupos(cfg).join('')).size;
+    return alfabeto ? cfg.tamanho * Math.log2(alfabeto) : 0;
+}
+
+function classificar(bits) {
+    if (bits < 40) return { texto: 'Fraca', cor: 'var(--danger)', pct: 20 };
+    if (bits < 60) return { texto: 'Razoável', cor: 'var(--warning)', pct: 45 };
+    if (bits < 80) return { texto: 'Boa', cor: '#22c55e', pct: 70 };
+    if (bits < 120) return { texto: 'Forte', cor: 'var(--success)', pct: 88 };
+    return { texto: 'Muito forte', cor: 'var(--success)', pct: 100 };
+}
+
+if (typeof module !== 'undefined') module.exports = { gerarSenha, entropia, montarGrupos };
+
+// =========================================================
+// Interface
+// =========================================================
+if (typeof document !== 'undefined') {
+    const $ = id => document.getElementById(id);
+
+    function config() {
+        return {
+            tamanho: Math.max(4, Math.min(128, parseInt($('tamanhoNum').value, 10) || 16)),
+            maiusculas: $('optMaiusculas').checked,
+            minusculas: $('optMinusculas').checked,
+            numeros: $('optNumeros').checked,
+            simbolos: $('optSimbolos').checked,
+            listaSimbolos: $('simbolos').value,
+            evitarAmbiguos: $('optAmbiguos').checked,
+            cadaTipo: $('optCadaTipo').checked,
+        };
     }
-    
-    const container = document.getElementById('multiplePasswords');
-    container.innerHTML = '';
-    
-    // Gerar 5 senhas
-    for (let i = 0; i < 5; i++) {
-        const tamanho = parseInt(document.getElementById('tamanhoSenha').value);
-        
-        // Construir conjunto de caracteres disponíveis
-        let caracteresDisponiveis = '';
-        
-        if (incluirMaiusculas) caracteresDisponiveis += caracteres.maiusculas;
-        if (incluirMinusculas) caracteresDisponiveis += caracteres.minusculas;
-        if (incluirNumeros) caracteresDisponiveis += caracteres.numeros;
-        if (incluirSimbolos) caracteresDisponiveis += caracteres.simbolos;
-        
-        // Gerar senha
-        let senha = '';
-        for (let j = 0; j < tamanho; j++) {
-            const randomIndex = Math.floor(Math.random() * caracteresDisponiveis.length);
-            senha += caracteresDisponiveis[randomIndex];
+
+    function atualizarForca(cfg) {
+        const bits = entropia(cfg);
+        const c = classificar(bits);
+        $('forcaBarra').style.width = c.pct + '%';
+        $('forcaBarra').style.background = c.cor;
+        $('forcaTexto').textContent = c.texto;
+        $('forcaTexto').style.color = c.cor;
+        $('forcaBits').textContent = `≈ ${Math.round(bits)} bits de entropia`;
+    }
+
+    function gerar() {
+        const cfg = config();
+        const senha = gerarSenha(cfg);
+        if (!senha) {
+            $('senha').value = '';
+            $('forcaTexto').textContent = 'Selecione pelo menos um tipo de caractere';
+            $('forcaTexto').style.color = 'var(--danger)';
+            $('forcaBarra').style.width = '0';
+            $('forcaBits').textContent = '';
+            return;
         }
-        
-        // Criar elemento para a senha
-        const passwordItem = document.createElement('div');
-        passwordItem.className = 'password-item';
-        passwordItem.innerHTML = `
-            <span class="password-text">${senha}</span>
-            <button class="password-copy" onclick="copiarSenhaEspecifica(this, '${senha}')">
-                <i class="fas fa-copy"></i> Copiar
-            </button>
-        `;
-        
-        container.appendChild(passwordItem);
+        $('senha').value = senha;
+        atualizarForca(cfg);
     }
-    
-    // Mostrar seção de resultados múltiplos
-    document.getElementById('multiResults').style.display = 'block';
-    
-    // Scroll para resultados
-    setTimeout(() => {
-        document.getElementById('multiResults').scrollIntoView({ 
-            behavior: 'smooth',
-            block: 'start'
+
+    function gerarMultiplas() {
+        const cfg = config();
+        const qtd = parseInt($('qtdMultiplas').value, 10);
+        const senhas = Array.from({ length: qtd }, () => gerarSenha(cfg)).filter(Boolean);
+        if (!senhas.length) { toast('Selecione pelo menos um tipo de caractere.', 'warning'); return; }
+        $('listaSenhas').innerHTML = senhas.map((s, i) => `
+            <div class="pw-item">
+                <span class="n">${i + 1}</span>
+                <code>${escaparHtml(s)}</code>
+                <button class="icon-btn sm plain" data-senha="${escaparHtml(s)}" title="Copiar"><i class="fa-regular fa-copy"></i></button>
+            </div>`).join('');
+        $('listaSenhas').dataset.todas = senhas.join('\n');
+        $('btnCopiarTodas').classList.remove('hidden');
+    }
+
+    function sincronizarTamanho(origem) {
+        const v = Math.max(4, Math.min(128, parseInt(origem.value, 10) || 4));
+        $('tamanhoNum').value = v;
+        $('tamanho').value = Math.min(v, 64);
+        atualizarRange($('tamanho'));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        $('simbolosPreview').textContent = $('simbolos').value;
+
+        $('tamanho').addEventListener('input', e => { sincronizarTamanho(e.target); gerar(); });
+        $('tamanhoNum').addEventListener('change', e => { sincronizarTamanho(e.target); gerar(); });
+        ['optMaiusculas', 'optMinusculas', 'optNumeros', 'optSimbolos', 'optAmbiguos', 'optCadaTipo']
+            .forEach(id => $(id).addEventListener('change', gerar));
+        $('simbolos').addEventListener('input', () => {
+            $('simbolosPreview').textContent = $('simbolos').value;
+            gerar();
         });
-    }, 100);
-}
 
-// Copiar senha específica (função atualizada para receber o botão)
-function copiarSenhaEspecifica(botao, senha) {
-    navigator.clipboard.writeText(senha).then(() => {
-        // Feedback visual
-        const originalHtml = botao.innerHTML;
-        botao.innerHTML = '<i class="fas fa-check"></i> Copiado!';
-        botao.style.background = 'var(--cor-sucesso)';
-        
-        setTimeout(() => {
-            botao.innerHTML = originalHtml;
-            botao.style.background = '';
-        }, 2000);
-    }).catch(err => {
-        console.error('Erro ao copiar:', err);
-        alert('Erro ao copiar senha. Tente novamente.');
+        $('btnRegerar').addEventListener('click', gerar);
+        $('btnCopiar').addEventListener('click', e => copiarTexto($('senha').value, e.currentTarget, 'Senha copiada'));
+        $('btnMultiplas').addEventListener('click', gerarMultiplas);
+        $('btnCopiarTodas').addEventListener('click', e =>
+            copiarTexto($('listaSenhas').dataset.todas, e.currentTarget, 'Senhas copiadas'));
+        $('listaSenhas').addEventListener('click', e => {
+            const b = e.target.closest('[data-senha]');
+            if (b) copiarTexto(b.dataset.senha, b, 'Senha copiada');
+        });
+
+        gerar();
     });
 }
-
-// Copiar senha principal
-function copy(elementId) {
-    const element = document.getElementById(elementId);
-    const senha = element.value;
-    
-    if (!senha) {
-        alert('Não há senha para copiar! Gere uma senha primeiro.');
-        return;
-    }
-    
-    navigator.clipboard.writeText(senha).then(() => {
-        // Feedback visual no botão que foi clicado
-        const button = event.currentTarget;
-        const originalHtml = button.innerHTML;
-        button.innerHTML = '<i class="fas fa-check"></i> Copiado!';
-        button.style.background = 'var(--cor-sucesso)';
-        
-        setTimeout(() => {
-            button.innerHTML = originalHtml;
-            button.style.background = '';
-        }, 2000);
-    }).catch(err => {
-        console.error('Erro ao copiar:', err);
-        alert('Erro ao copiar senha. Tente novamente.');
-    });
-}
-
-// Limpar senha
-function clearPassword() {
-    const campoSenha = document.getElementById('caixaResposta');
-    campoSenha.value = '';
-    campoSenha.placeholder = 'Clique em Gerar Senha...';
-    
-    // Esconder seção de múltiplas senhas
-    document.getElementById('multiResults').style.display = 'none';
-    document.getElementById('multiplePasswords').innerHTML = '';
-    
-    // Animação de limpeza
-    campoSenha.style.transform = 'scale(0.98)';
-    campoSenha.style.opacity = '0.8';
-    
-    setTimeout(() => {
-        campoSenha.style.transform = '';
-        campoSenha.style.opacity = '';
-    }, 300);
-}
-
-// Inicializar quando a página carregar
-document.addEventListener('DOMContentLoaded', function() {
-    // Configurar range
-    const rangeSlider = document.getElementById('tamanhoSenha');
-    rangeSlider.addEventListener('input', atualizarValorRange);
-    atualizarValorRange();
-    
-    // REMOVIDO COMPLETAMENTE: Não gerar senha automaticamente
-    // O campo inicia vazio e o usuário precisa clicar em "Gerar Senha"
-    
-    // Garantir que o campo inicia vazio
-    document.getElementById('caixaResposta').value = '';
-    document.getElementById('caixaResposta').placeholder = 'Clique em Gerar Senha...';
-    
-    // Adicionar foco visual ao campo (opcional, pode remover se quiser)
-    setTimeout(() => {
-        const campo = document.getElementById('caixaResposta');
-        campo.style.borderColor = 'var(--cor-primaria)';
-        campo.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.1)';
-        
-        setTimeout(() => {
-            campo.style.borderColor = '';
-            campo.style.boxShadow = '';
-        }, 1500);
-    }, 500);
-});
