@@ -1,578 +1,280 @@
-// JavaScript adaptado para o HTML simplificado
+// =========================================================
+// Corretor de texto
+// - Ortografia/gramática: API pública do LanguageTool
+// - Transformações: locais, com suporte correto a acentos e quebras de linha
+// =========================================================
 
-// Elementos DOM
-const textarea = document.getElementById('myTextAreaCorretor');
-const contadorElement = document.getElementById('contador');
-const wordCountElement = document.getElementById('wordCount');
+const LT_URL = 'https://api.languagetool.org/v2/check';
+const LT_MAX_CHARS = 15000; // a API gratuita aceita ~20 KB por requisição
 
-// Atualizar contadores em tempo real
-function atualizarContadores() {
-    const texto = textarea.value;
-    
-    // Contagem de caracteres
-    const caracteres = texto.length;
-    contadorElement.textContent = caracteres.toLocaleString('pt-BR');
-    
-    // Contagem de palavras
-    const palavras = texto.trim() === '' ? 0 : texto.trim().split(/\s+/).filter(p => p.length > 0).length;
-    wordCountElement.textContent = palavras.toLocaleString('pt-BR');
+// ---------- Transformações (funções puras) ----------
+const LETRA_INICIAL = /(^|[^\p{L}\p{N}'’])(\p{L})/gu;
+
+const TRANSFORMACOES = {
+    maiusculas: t => t.toLocaleUpperCase('pt-BR'),
+    minusculas: t => t.toLocaleLowerCase('pt-BR'),
+    titulo: t => t.toLocaleLowerCase('pt-BR').replace(LETRA_INICIAL, (_, a, l) => a + l.toLocaleUpperCase('pt-BR')),
+    frase: t => t.toLocaleLowerCase('pt-BR')
+        .replace(/(^\s*|[.!?…]\s+|\n\s*)(\p{L})/gu, (_, a, l) => a + l.toLocaleUpperCase('pt-BR')),
+    alternado: t => { let i = 0; return [...t].map(c => /\p{L}/u.test(c) ? (i++ % 2 ? c.toLocaleUpperCase('pt-BR') : c.toLocaleLowerCase('pt-BR')) : c).join(''); },
+    inverter: t => [...t].reverse().join(''),
+    acentos: t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC'),
+    // Só espaços e tabs: preserva quebras de linha (o código antigo juntava tudo numa linha só)
+    espacos: t => t.split('\n').map(l => l.replace(/[ \t ]+/g, ' ').trim()).join('\n'),
+    linhasVazias: t => t.split(/\r?\n/).filter(l => l.trim() !== '').join('\n'),
+    umaLinha: t => t.replace(/\s*\r?\n\s*/g, ' ').trim(),
+    ordenar: t => t.split(/\r?\n/).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' })).join('\n'),
+    duplicadas: t => [...new Set(t.split(/\r?\n/))].join('\n'),
+};
+
+// Divide o texto em blocos que cabem na API, cortando em quebras de linha
+function dividirEmBlocos(texto, max = LT_MAX_CHARS) {
+    const blocos = [];
+    let inicio = 0;
+    while (inicio < texto.length) {
+        let fim = Math.min(texto.length, inicio + max);
+        if (fim < texto.length) {
+            const quebra = texto.lastIndexOf('\n', fim);
+            const espaco = texto.lastIndexOf(' ', fim);
+            if (quebra > inicio + max / 2) fim = quebra + 1;
+            else if (espaco > inicio + max / 2) fim = espaco + 1;
+        }
+        blocos.push({ offset: inicio, texto: texto.slice(inicio, fim) });
+        inicio = fim;
+    }
+    return blocos;
 }
 
-// Transformações de texto básicas
-function aplicarTransformacoesBasicas(texto) {
-    let textoTransformado = texto;
-    const transformacoes = [];
-    
-    // Formatação (radio buttons - seleção única)
-    if (document.getElementById('formatacaoMaiuscula')?.checked) {
-        textoTransformado = textoTransformado.toUpperCase();
-        transformacoes.push('TODAS MAIÚSCULAS');
-    } 
-    else if (document.getElementById('formatacaoMinuscula')?.checked) {
-        textoTransformado = textoTransformado.toLowerCase();
-        transformacoes.push('todas minúsculas');
-    } 
-    else if (document.getElementById('formatacaoPrimeiraMaiuscula')?.checked) {
-        textoTransformado = textoTransformado.toLowerCase().replace(/\b\w/g, char => char.toUpperCase());
-        transformacoes.push('Primeira Letra Maiúscula');
-    } 
-    else if (document.getElementById('formatacaoAposPontuacao')?.checked) {
-        textoTransformado = textoTransformado.toLowerCase();
-        textoTransformado = textoTransformado.replace(/(^|[.!?;]\s+)([a-z])/g, function(match, pontuacao, letra) {
-            return pontuacao + letra.toUpperCase();
-        });
-        if (textoTransformado.length > 0) {
-            textoTransformado = textoTransformado.charAt(0).toUpperCase() + textoTransformado.slice(1);
-        }
-        transformacoes.push('Maiúscula após pontuação');
-    } 
-    else if (document.getElementById('formatacaoAlternada')?.checked) {
-        textoTransformado = textoTransformado.split('').map((char, index) => {
-            return index % 2 === 0 ? char.toLowerCase() : char.toUpperCase();
-        }).join('');
-        transformacoes.push('LeTrAs AlTeRnAdAs');
-    }
-    
-    // Modificações
-    if (document.getElementById('inverterTexto')?.checked) {
-        textoTransformado = textoTransformado.split('').reverse().join('');
-        transformacoes.push('Texto invertido');
-    }
-    
-    if (document.getElementById('removerEspacosDuplos')?.checked) {
-        textoTransformado = textoTransformado.replace(/\s+/g, ' ');
-        transformacoes.push('Espaços duplos removidos');
-    }
-    
-    if (document.getElementById('removerLinhasVazias')?.checked) {
-        textoTransformado = textoTransformado.replace(/^\s*[\r\n]/gm, '');
-        transformacoes.push('Linhas vazias removidas');
-    }
-    
-    return {
-        texto: textoTransformado,
-        transformacoes: transformacoes,
-        caracteresModificados: texto !== textoTransformado ? 
-            Math.abs(texto.length - textoTransformado.length) : 0,
-        palavrasModificadas: texto !== textoTransformado ? 
-            Math.abs(texto.split(/\s+/).length - textoTransformado.split(/\s+/).length) : 0
-    };
+function classificar(m) {
+    const tipo = m.rule?.issueType || '';
+    const cat = m.rule?.category?.id || '';
+    if (tipo === 'misspelling' || cat === 'TYPOS') return { id: 'ortografia', nome: 'Ortografia', cls: 'danger' };
+    if (tipo === 'typographical' || ['PUNCTUATION', 'TYPOGRAPHY', 'CASING'].includes(cat)) return { id: 'pontuacao', nome: 'Pontuação', cls: '' };
+    if (['style', 'locale-violation', 'register'].includes(tipo) || ['STYLE', 'REDUNDANCY', 'REPETITIONS_STYLE'].includes(cat)) return { id: 'estilo', nome: 'Estilo', cls: 'accent' };
+    return { id: 'gramatica', nome: 'Gramática', cls: 'warning' };
 }
 
-// FUNÇÃO DE CORREÇÃO ORTOGRÁFICA QUE SEMPRE FUNCIONA
-function corrigirOrtografiaManual(texto) {
-    console.log('Iniciando correção ortográfica manual...');
-    
-    let corrigido = texto;
-    let alteracoes = 0;
-    
-    // CORREÇÕES ESPECÍFICAS PARA SEU TEXTO
-    // Primeiro, corrigir os erros específicos do seu texto
-    const correcoesEspecificas = [
-        { original: 'v#lê', correcao: 'vale' },
-        { original: 'féis', correcao: 'feliz' },
-        { original: 'provenhas', correcao: 'problemas' },
-        { original: 'propiá', correcao: 'própria' },
-        { original: 'propria', correcao: 'própria' },
-        { original: 'propia', correcao: 'própria' }
-    ];
-    
-    for (const correcao of correcoesEspecificas) {
-        if (corrigido.includes(correcao.original)) {
-            const regex = new RegExp(correcao.original, 'gi');
-            corrigido = corrigido.replace(regex, correcao.correcao);
-            alteracoes++;
-            console.log(`Corrigido: ${correcao.original} → ${correcao.correcao}`);
-        }
-    }
-    
-    // CORREÇÕES GERAIS DE ORTOGRAFIA
-    const correcoesGerais = [
-        // Abreviações comuns
-        { original: 'vc', correcao: 'você' },
-        { original: 'pq', correcao: 'porque' },
-        { original: 'td', correcao: 'tudo' },
-        { original: 'mto', correcao: 'muito' },
-        { original: 'q', correcao: 'que' },
-        { original: 'tb', correcao: 'também' },
-        { original: 'blz', correcao: 'beleza' },
-        { original: 'aki', correcao: 'aqui' },
-        { original: 'vlw', correcao: 'valeu' },
-        { original: 'obg', correcao: 'obrigado' },
-        { original: 'bjs', correcao: 'beijos' },
-        { original: 'd+', correcao: 'demais' },
-        { original: 'fds', correcao: 'fim de semana' },
-        { original: 'sqn', correcao: 'só que não' },
-        { original: 'tbm', correcao: 'também' },
-        
-        // Palavras sem acento
-        { original: 'voce', correcao: 'você' },
-        { original: 'cade', correcao: 'cadê' },
-        { original: 'so', correcao: 'só' },
-        { original: 'ja', correcao: 'já' },
-        { original: 'ate', correcao: 'até' },
-        { original: 'alem', correcao: 'além' },
-        { original: 'tambem', correcao: 'também' },
-        { original: 'pois', correcao: 'pois' },
-        { original: 'aqui', correcao: 'aqui' },
-        { original: 'agora', correcao: 'agora' },
-        
-        // Erros comuns
-        { original: 'concerteza', correcao: 'com certeza' },
-        { original: 'nadaver', correcao: 'nada a ver' },
-        { original: 'haver', correcao: 'a ver' },
-        { original: 'senão', correcao: 'se não' },
-        { original: 'aonde', correcao: 'onde' },
-        { original: 'menas', correcao: 'menos' },
-        { original: 'rsponder', correcao: 'responder' },
-        { original: 'fazr', correcao: 'fazer' },
-        { original: 'ensinando', correcao: 'ensinando' },
-        
-        // Contrações
-        { original: 'de o', correcao: 'do' },
-        { original: 'de a', correcao: 'da' },
-        { original: 'em o', correcao: 'no' },
-        { original: 'em a', correcao: 'na' },
-        { original: 'a o', correcao: 'ao' },
-        { original: 'a a', correcao: 'à' },
-        { original: 'por o', correcao: 'pelo' },
-        { original: 'por a', correcao: 'pela' },
-        { original: 'pra', correcao: 'para a' },
-        { original: 'pro', correcao: 'para o' }
-    ];
-    
-    // Aplicar todas as correções gerais
-    for (const correcao of correcoesGerais) {
-        const regex = new RegExp(`\\b${correcao.original}\\b`, 'gi');
-        const antes = corrigido;
-        corrigido = corrigido.replace(regex, correcao.correcao);
-        
-        if (antes !== corrigido) {
-            alteracoes++;
-        }
-    }
-    
-    // Correções de concordância verbal
-    const concordancia = [
-        { original: 'eu vai', correcao: 'eu vou' },
-        { original: 'eu tem', correcao: 'eu tenho' },
-        { original: 'eu faz', correcao: 'eu faço' },
-        { original: 'nos vai', correcao: 'nós vamos' },
-        { original: 'nos tem', correcao: 'nós temos' },
-        { original: 'eles vai', correcao: 'eles vão' },
-        { original: 'eles tem', correcao: 'eles têm' },
-        { original: 'ela vai', correcao: 'ela vai' },
-        { original: 'ela tem', correcao: 'ela tem' },
-        { original: 'mim fazer', correcao: 'eu fazer' },
-        { original: 'para mim fazer', correcao: 'para eu fazer' }
-    ];
-    
-    for (const correcao of concordancia) {
-        const regex = new RegExp(correcao.original, 'gi');
-        corrigido = corrigido.replace(regex, correcao.correcao);
-    }
-    
-    // Melhorar pontuação e formatação
-    corrigido = corrigido
-        .replace(/\s+/g, ' ')
-        .replace(/([.,!?;:])([A-Za-zÀ-ú])/g, '$1 $2')
-        .replace(/([A-Za-zÀ-ú])([.,!?;:])/g, '$1$2 ')
-        .replace(/\s+([.,!?;:])/g, '$1')
-        .replace(/([.!?]\s+)([a-z])/g, function(match, pontuacao, letra) {
-            return pontuacao + letra.toUpperCase();
-        })
-        .trim();
-    
-    // Garantir que a primeira letra seja maiúscula
-    if (corrigido.length > 0) {
-        corrigido = corrigido.charAt(0).toUpperCase() + corrigido.slice(1);
-    }
-    
-    console.log(`Correção ortográfica concluída: ${alteracoes} alterações realizadas`);
-    console.log('Texto original:', texto);
-    console.log('Texto corrigido:', corrigido);
-    
-    return corrigido;
+// Aplica substituições do fim para o começo (offsets continuam válidos)
+function aplicarSubstituicoes(texto, itens) {
+    return [...itens].sort((a, b) => b.offset - a.offset)
+        .reduce((t, it) => t.slice(0, it.offset) + it.valor + t.slice(it.offset + it.length), texto);
 }
 
-// FUNÇÃO PRINCIPAL DE CORREÇÃO - SIMPLIFICADA
-function iniciarCorrecao() {
-    const textoOriginal = textarea.value.trim();
-    
-    if (!textoOriginal) {
-        alert('Digite ou cole um texto para corrigir!');
-        textarea.focus();
-        return;
+if (typeof module !== 'undefined') module.exports = { TRANSFORMACOES, dividirEmBlocos, aplicarSubstituicoes, classificar };
+
+// =========================================================
+// Interface
+// =========================================================
+if (typeof document !== 'undefined') {
+    const $ = id => document.getElementById(id);
+    let problemas = [];          // { offset, length, original, mensagem, sugestoes[], tipo }
+    let historico = [];          // pilha para desfazer
+    let editandoProgramaticamente = false;
+
+    const textarea = () => $('texto');
+
+    function contar() {
+        const t = textarea().value;
+        $('contChars').textContent = [...t].length.toLocaleString('pt-BR');
+        $('contPalavras').textContent = ((t.match(/[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu) || []).length).toLocaleString('pt-BR');
     }
-    
-    console.log('=== INICIANDO CORREÇÃO ===');
-    console.log('Texto original:', textoOriginal);
-    
-    // Mostrar indicador de carregamento
-    const botaoPrincipal = document.querySelector('.btn-primary');
-    const textoOriginalBotao = botaoPrincipal.innerHTML;
-    botaoPrincipal.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Aplicando...';
-    botaoPrincipal.disabled = true;
-    
-    // Desabilitar outros botões durante processamento
-    document.querySelectorAll('.action-buttons button').forEach(btn => {
-        if (btn !== botaoPrincipal) btn.disabled = true;
-    });
-    
-    try {
-        const startTime = performance.now();
-        let textoProcessado = textoOriginal;
-        const transformacoes = [];
-        
-        // 1. Aplicar transformações básicas primeiro
-        const resultadoBasico = aplicarTransformacoesBasicas(textoOriginal);
-        textoProcessado = resultadoBasico.texto;
-        transformacoes.push(...resultadoBasico.transformacoes);
-        
-        console.log('Após transformações básicas:', textoProcessado);
-        
-        // 2. VERIFICAR se correção ortográfica está selecionada
-        const ortografiaSelecionada = document.getElementById('melhoriaOrtografica')?.checked;
-        
-        console.log('Correção ortográfica selecionada:', ortografiaSelecionada);
-        
-        // 3. APLICAR correção ortográfica se selecionada
-        if (ortografiaSelecionada) {
-            const antesOrtografia = textoProcessado;
-            textoProcessado = corrigirOrtografiaManual(textoProcessado);
-            
-            if (antesOrtografia !== textoProcessado) {
-                transformacoes.push('Correção Ortográfica');
-                console.log('✅ Correção ortográfica aplicada');
-            } else {
-                console.log('⚠️ Nenhuma correção ortográfica necessária');
+
+    function definirTexto(novo) {
+        const atual = textarea().value;
+        if (novo === atual) return false;
+        historico.push(atual);
+        if (historico.length > 50) historico.shift();
+        $('btnDesfazer').disabled = false;
+        editandoProgramaticamente = true;
+        textarea().value = novo;
+        editandoProgramaticamente = false;
+        contar();
+        return true;
+    }
+
+    function desfazer() {
+        if (!historico.length) return;
+        editandoProgramaticamente = true;
+        textarea().value = historico.pop();
+        editandoProgramaticamente = false;
+        $('btnDesfazer').disabled = historico.length === 0;
+        contar();
+        if (problemas.length) $('alertaDesatualizado').classList.remove('hidden');
+    }
+
+    // ---------- Verificação ----------
+    async function verificar() {
+        const texto = textarea().value;
+        if (!texto.trim()) { toast('Digite um texto para verificar.', 'warning'); textarea().focus(); return; }
+
+        const btn = $('btnVerificar');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verificando…';
+        $('resumo').textContent = 'Consultando o LanguageTool…';
+
+        try {
+            const encontrados = [];
+            for (const bloco of dividirEmBlocos(texto)) {
+                const corpo = new URLSearchParams({ text: bloco.texto, language: $('idioma').value });
+                if ($('optRigoroso').checked) corpo.set('level', 'picky');
+                const resp = await fetch(LT_URL, { method: 'POST', body: corpo });
+                if (resp.status === 429) throw new Error('Limite de verificações por minuto atingido. Aguarde alguns segundos e tente de novo.');
+                if (!resp.ok) throw new Error(`O serviço respondeu com erro ${resp.status}.`);
+                const json = await resp.json();
+                json.matches.forEach(m => {
+                    const offset = bloco.offset + m.offset;
+                    encontrados.push({
+                        offset,
+                        length: m.length,
+                        original: texto.slice(offset, offset + m.length),
+                        mensagem: m.message,
+                        sugestoes: (m.replacements || []).slice(0, 5).map(r => r.value),
+                        tipo: classificar(m),
+                        contexto: m.context,
+                    });
+                });
             }
-        }
-        
-        const endTime = performance.now();
-        
-        // 4. VERIFICAR se houve ALGUMA alteração
-        const houveAlteracoesTotais = textoOriginal !== textoProcessado;
-        
-        console.log('Resultado final:', {
-            alteracoesTotais: houveAlteracoesTotais,
-            transformacoes: transformacoes.length
-        });
-        
-        // 5. SEMPRE aplicar o texto processado no textarea
-        textarea.value = textoProcessado;
-        atualizarContadores();
-        
-        console.log('Texto final aplicado:', textoProcessado);
-        
-        // 6. Mostrar estatísticas
-        mostrarEstatisticas({
-            texto: textoProcessado,
-            transformacoes: transformacoes,
-            tempo: Math.round(endTime - startTime),
-            caracteresModificados: Math.abs(textoOriginal.length - textoProcessado.length),
-            palavrasModificadas: Math.abs(
-                textoOriginal.split(/\s+/).length - 
-                textoProcessado.split(/\s+/).length
-            )
-        });
-        
-        // 7. Feedback visual
-        if (houveAlteracoesTotais) {
-            // Feedback de SUCESSO
-            textarea.style.backgroundColor = 'rgba(34, 197, 94, 0.15)';
-            textarea.style.borderColor = '#22c55e';
-            textarea.style.borderWidth = '2px';
-            
-            setTimeout(() => {
-                textarea.style.backgroundColor = '';
-                textarea.style.borderColor = '';
-                textarea.style.borderWidth = '';
-            }, 2000);
-            
-            console.log(`✅ ${transformacoes.length} transformações aplicadas com sucesso!`);
-            
-            // Mostrar alerta apenas se houve correções
-            if (transformacoes.includes('Correção Ortográfica')) {
-                setTimeout(() => {
-                    alert('✅ Correções aplicadas com sucesso!');
-                }, 500);
-            }
-        } else {
-            // Se nenhuma transformação foi aplicada
-            if (transformacoes.length === 0) {
-                alert('⚠️ Nenhuma transformação selecionada. Marque pelo menos uma opção.');
-            } else {
-                alert('ℹ️ As transformações foram aplicadas, mas não alteraram o texto.');
-            }
-        }
-        
-        // 8. Scroll para textarea
-        setTimeout(() => {
-            textarea.scrollIntoView({ 
-                behavior: 'smooth',
-                block: 'start'
-            });
-        }, 300);
-        
-    } catch (error) {
-        console.error('Erro crítico:', error);
-        alert('❌ Erro ao processar o texto. Por favor, tente novamente.');
-    } finally {
-        // Restaurar botões
-        botaoPrincipal.innerHTML = textoOriginalBotao;
-        botaoPrincipal.disabled = false;
-        document.querySelectorAll('.action-buttons button').forEach(btn => {
+            problemas = encontrados;
+            $('alertaDesatualizado').classList.add('hidden');
+            renderProblemas();
+        } catch (e) {
+            const offline = e instanceof TypeError;
+            $('resumo').textContent = 'Não foi possível verificar.';
+            $('listaProblemas').innerHTML = `<div class="alert danger"><i class="fa-solid fa-circle-xmark"></i><span>${
+                offline ? 'Sem conexão com o LanguageTool. Verifique sua internet. As transformações rápidas continuam funcionando offline.' : escaparHtml(e.message)
+            }</span></div>`;
+        } finally {
             btn.disabled = false;
-        });
-        console.log('=== FIM DA CORREÇÃO ===');
-    }
-}
-
-// Mostrar estatísticas
-function mostrarEstatisticas(resultado) {
-    const resultsSection = document.getElementById('resultsSection');
-    
-    // Sempre mostrar a seção de resultados
-    resultsSection.style.display = 'block';
-    
-    // Atualizar estatísticas
-    document.getElementById('modifiedChars').textContent = resultado.caracteresModificados;
-    document.getElementById('modifiedWords').textContent = resultado.palavrasModificadas;
-    document.getElementById('processingTime').textContent = `${resultado.tempo}ms`;
-    document.getElementById('appliedTransformations').textContent = resultado.transformacoes.length;
-    
-    // Remover qualquer lista de transformações anterior
-    const oldList = document.getElementById('transformacoesList');
-    if (oldList) oldList.remove();
-    
-    // Adicionar nova lista de transformações apenas se houver transformações
-    if (resultado.transformacoes.length > 0 && resultado.transformacoes[0] !== 'Nenhuma transformação necessária') {
-        const statsGrid = document.querySelector('.stats-grid');
-        const div = document.createElement('div');
-        div.className = 'stat-card';
-        div.id = 'transformacoesList';
-        div.innerHTML = `
-            <div class="stat-icon" style="background: #8b5cf6;">
-                <i class="fas fa-list-check"></i>
-            </div>
-            <div class="stat-content">
-                <h4>Transformações</h4>
-                <div class="transformacoes-text">${resultado.transformacoes.join(', ')}</div>
-            </div>
-        `;
-        statsGrid.appendChild(div);
-    }
-}
-
-// Copiar texto - FUNCIONANDO
-function copiarTexto(event) {
-    const texto = textarea.value;
-    
-    if (!texto.trim()) {
-        alert('Não há texto para copiar!');
-        return;
-    }
-    
-    // Método 1: Clipboard API moderna
-    if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(texto).then(() => {
-            mostrarFeedbackCopiado(event.currentTarget);
-        }).catch(err => {
-            console.warn('Clipboard API falhou, usando método antigo:', err);
-            usarMetodoAntigoCopiar(texto, event.currentTarget);
-        });
-    } else {
-        // Método 2: execCommand (funciona em mais situações)
-        usarMetodoAntigoCopiar(texto, event.currentTarget);
-    }
-}
-
-function usarMetodoAntigoCopiar(texto, botao) {
-    // Criar um textarea temporário
-    const textareaTemp = document.createElement('textarea');
-    textareaTemp.value = texto;
-    textareaTemp.style.position = 'fixed';
-    textareaTemp.style.opacity = '0';
-    document.body.appendChild(textareaTemp);
-    
-    // Selecionar e copiar
-    textareaTemp.select();
-    textareaTemp.setSelectionRange(0, 99999);
-    
-    try {
-        const sucesso = document.execCommand('copy');
-        document.body.removeChild(textareaTemp);
-        
-        if (sucesso) {
-            mostrarFeedbackCopiado(botao);
-        } else {
-            alert('Falha ao copiar. Selecione o texto e use Ctrl+C.');
+            btn.innerHTML = '<i class="fa-solid fa-spell-check"></i> Verificar texto';
         }
-    } catch (err) {
-        document.body.removeChild(textareaTemp);
-        console.error('Erro execCommand:', err);
-        alert('Erro ao copiar. Selecione o texto manualmente e use Ctrl+C.');
     }
-}
 
-function mostrarFeedbackCopiado(botao) {
-    const originalHTML = botao.innerHTML;
-    const originalBackground = botao.style.background;
-    const originalColor = botao.style.color;
-    
-    botao.innerHTML = '<i class="fas fa-check"></i> Copiado!';
-    botao.style.background = '#10b981';
-    botao.style.color = 'white';
-    
-    setTimeout(() => {
-        botao.innerHTML = originalHTML;
-        botao.style.background = originalBackground;
-        botao.style.color = originalColor;
-    }, 2000);
-}
+    function renderProblemas() {
+        const lista = $('listaProblemas');
+        $('btnAplicarTodas').classList.toggle('hidden', !problemas.some(p => p.sugestoes.length));
 
-// Limpar campo
-function limparCampo() {
-    if (!confirm('Tem certeza que deseja limpar todo o texto?')) {
-        return;
+        if (!problemas.length) {
+            $('resumo').textContent = 'Nenhum problema encontrado.';
+            lista.innerHTML = `<div class="empty ok"><i class="fa-solid fa-circle-check"></i>Tudo certo! Nenhum erro encontrado.</div>`;
+            return;
+        }
+
+        const porTipo = problemas.reduce((acc, p) => (acc[p.tipo.nome] = (acc[p.tipo.nome] || 0) + 1, acc), {});
+        $('resumo').textContent = `${problemas.length} sugest${problemas.length > 1 ? 'ões' : 'ão'} · ` +
+            Object.entries(porTipo).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ');
+
+        lista.innerHTML = problemas.map((p, i) => {
+            const c = p.contexto;
+            const ctx = c
+                ? escaparHtml(c.text.slice(0, c.offset)) + '<mark>' + escaparHtml(c.text.slice(c.offset, c.offset + c.length)) + '</mark>' + escaparHtml(c.text.slice(c.offset + c.length))
+                : `<mark>${escaparHtml(p.original)}</mark>`;
+            return `<div class="issue t-${p.tipo.id}" data-i="${i}">
+                <div class="issue-top">
+                    <span class="badge ${p.tipo.cls}">${p.tipo.nome}</span>
+                    <span class="spacer"></span>
+                    <button class="icon-btn sm plain" data-ignorar="${i}" title="Ignorar"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="issue-msg">${escaparHtml(p.mensagem)}</div>
+                <div class="issue-ctx">${ctx}</div>
+                <div class="issue-sugs">${p.sugestoes.length
+                    ? p.sugestoes.map((s, j) => `<button class="sug" data-i="${i}" data-j="${j}">${escaparHtml(s) || '<em>(remover)</em>'}</button>`).join('')
+                    : '<span class="no-sug">Sem sugestão automática.</span>'}</div>
+            </div>`;
+        }).join('');
     }
-    
-    textarea.value = '';
-    textarea.focus();
-    atualizarContadores();
-    
-    // Esconder seção de resultados
-    document.getElementById('resultsSection').style.display = 'none';
-    
-    // Remover lista de transformações se existir
-    const oldList = document.getElementById('transformacoesList');
-    if (oldList) oldList.remove();
-    
-    // Resetar controles
-    document.getElementById('formatacaoNenhuma').checked = true;
-    document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-        cb.checked = false;
-    });
-    
-    // Remover feedback visual dos controles
-    document.querySelectorAll('.checkbox-label, .radio-label').forEach(label => {
-        label.style.background = '';
-        label.style.borderLeft = '';
-    });
-    
-    // Aplicar feedback ao radio "Nenhuma"
-    document.getElementById('formatacaoNenhuma').parentElement.style.background = 'rgba(37, 99, 235, 0.1)';
-    document.getElementById('formatacaoNenhuma').parentElement.style.borderLeft = '3px solid #2563eb';
-    
-    // Feedback visual
-    textarea.style.transform = 'scale(0.98)';
-    setTimeout(() => {
-        textarea.style.transform = '';
-    }, 300);
-    
-    alert('Campo limpo com sucesso!');
-}
 
-// Exportar texto
-function exportarTexto() {
-    const texto = textarea.value;
-    
-    if (!texto.trim()) {
-        alert('Não há texto para exportar!');
-        return;
+    function aplicar(i, j) {
+        const p = problemas[i];
+        const texto = textarea().value;
+        if (texto.slice(p.offset, p.offset + p.length) !== p.original) {
+            toast('O texto mudou desde a verificação. Verifique novamente.', 'warning');
+            $('alertaDesatualizado').classList.remove('hidden');
+            return;
+        }
+        const valor = p.sugestoes[j];
+        definirTexto(aplicarSubstituicoes(texto, [{ offset: p.offset, length: p.length, valor }]));
+
+        // Ajusta os offsets das sugestões seguintes e remove as que se sobrepõem
+        const delta = valor.length - p.length;
+        problemas = problemas.filter((q, k) => k !== i && (q.offset + q.length <= p.offset || q.offset >= p.offset + p.length))
+            .map(q => q.offset >= p.offset + p.length ? { ...q, offset: q.offset + delta } : q);
+        renderProblemas();
     }
-    
-    const dataAtual = new Date();
-    const formatoData = dataAtual.toLocaleDateString('pt-BR');
-    const formatoHora = dataAtual.toLocaleTimeString('pt-BR');
-    
-    const conteudo = `=== TEXTO CORRIGIDO ===
-Data: ${formatoData}
-Hora: ${formatoHora}
 
-${texto}
-
-=== WORK TOOLS ===
-Gerado por: Corretor de Texto`;
-
-    const blob = new Blob([conteudo], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `texto-corrigido-${formatoData.replace(/\//g, '-')}_${formatoHora.replace(/:/g, '-')}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    alert('Texto exportado com sucesso!');
-}
-
-// Inicialização
-document.addEventListener('DOMContentLoaded', function() {
-    // Configurar eventos
-    if (textarea) {
-        textarea.addEventListener('input', atualizarContadores);
-        textarea.focus();
-        atualizarContadores();
+    function aplicarTodas() {
+        const texto = textarea().value;
+        const validos = problemas.filter(p => p.sugestoes.length && texto.slice(p.offset, p.offset + p.length) === p.original);
+        // Evita sobreposição: mantém a primeira de cada região
+        const escolhidos = [];
+        validos.sort((a, b) => a.offset - b.offset).forEach(p => {
+            const ult = escolhidos.at(-1);
+            if (!ult || p.offset >= ult.offset + ult.length) escolhidos.push(p);
+        });
+        definirTexto(aplicarSubstituicoes(texto, escolhidos.map(p => ({ offset: p.offset, length: p.length, valor: p.sugestoes[0] }))));
+        toast(`${escolhidos.length} correç${escolhidos.length === 1 ? 'ão aplicada' : 'ões aplicadas'}.`);
+        problemas = [];
+        renderProblemas();
+        $('resumo').textContent = 'Correções aplicadas. Verifique de novo para conferir.';
+        $('listaProblemas').innerHTML = `<div class="empty ok"><i class="fa-solid fa-circle-check"></i>Correções aplicadas.</div>`;
     }
-    
-    console.log('✅ Corretor de Texto carregado e pronto!');
-    
-    // Eventos para feedback visual
-    document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-        cb.addEventListener('change', function() {
-            const label = this.parentElement;
-            if (this.checked) {
-                label.style.background = 'rgba(37, 99, 235, 0.15)';
-                label.style.borderLeft = '3px solid #2563eb';
+
+    function selecionarNoTexto(p) {
+        const ta = textarea();
+        if (ta.value.slice(p.offset, p.offset + p.length) !== p.original) return;
+        ta.focus();
+        ta.setSelectionRange(p.offset, p.offset + p.length);
+        // Rola o textarea até a seleção
+        const antes = ta.value.slice(0, p.offset).split('\n').length;
+        const alturaLinha = parseFloat(getComputedStyle(ta).lineHeight) || 24;
+        ta.scrollTop = Math.max(0, (antes - 3) * alturaLinha);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        textarea().addEventListener('input', () => {
+            contar();
+            if (!editandoProgramaticamente && problemas.length) $('alertaDesatualizado').classList.remove('hidden');
+        });
+        textarea().addEventListener('keydown', e => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); verificar(); }
+        });
+
+        $('btnVerificar').addEventListener('click', verificar);
+        $('linkReverificar').addEventListener('click', e => { e.preventDefault(); verificar(); });
+        $('btnAplicarTodas').addEventListener('click', aplicarTodas);
+        $('btnDesfazer').addEventListener('click', desfazer);
+        $('btnCopiar').addEventListener('click', e => copiarTexto(textarea().value, e.currentTarget, 'Texto copiado'));
+        $('btnLimpar').addEventListener('click', () => {
+            definirTexto('');
+            problemas = [];
+            $('btnAplicarTodas').classList.add('hidden');
+            $('alertaDesatualizado').classList.add('hidden');
+            $('resumo').textContent = 'Clique em "Verificar texto" para começar.';
+            $('listaProblemas').innerHTML = '<div class="empty"><i class="fa-regular fa-file-lines"></i>Nenhuma verificação feita ainda.</div>';
+            textarea().focus();
+        });
+
+        document.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+            const t = textarea().value;
+            if (!t) { toast('Digite um texto primeiro.', 'warning'); return; }
+            if (definirTexto(TRANSFORMACOES[b.dataset.t](t))) {
+                if (problemas.length) $('alertaDesatualizado').classList.remove('hidden');
             } else {
-                label.style.background = '';
-                label.style.borderLeft = '';
+                toast('A transformação não alterou o texto.', 'info');
             }
+        }));
+
+        $('listaProblemas').addEventListener('click', e => {
+            const sug = e.target.closest('.sug');
+            if (sug) { aplicar(+sug.dataset.i, +sug.dataset.j); return; }
+            const ign = e.target.closest('[data-ignorar]');
+            if (ign) { problemas.splice(+ign.dataset.ignorar, 1); renderProblemas(); return; }
+            const item = e.target.closest('.issue');
+            if (item) selecionarNoTexto(problemas[+item.dataset.i]);
         });
+
+        try { $('idioma').value = localStorage.getItem('corretor.idioma') || 'pt-BR'; } catch (e) { /* ignora */ }
+        $('idioma').addEventListener('change', () => { try { localStorage.setItem('corretor.idioma', $('idioma').value); } catch (e) { /* ignora */ } });
+
+        contar();
     });
-    
-    // Eventos para radio buttons
-    document.querySelectorAll('input[type="radio"]').forEach(rb => {
-        rb.addEventListener('change', function() {
-            // Remover feedback de todos os radio buttons
-            document.querySelectorAll('.radio-label').forEach(label => {
-                label.style.background = '';
-                label.style.borderLeft = '';
-            });
-            
-            // Aplicar feedback ao selecionado
-            if (this.checked) {
-                const label = this.parentElement;
-                label.style.background = 'rgba(37, 99, 235, 0.15)';
-                label.style.borderLeft = '3px solid #2563eb';
-            }
-        });
-    });
-    
-    // Aplicar feedback inicial
-    document.getElementById('formatacaoNenhuma').parentElement.style.background = 'rgba(37, 99, 235, 0.15)';
-    document.getElementById('formatacaoNenhuma').parentElement.style.borderLeft = '3px solid #2563eb';
-});
+}

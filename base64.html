@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Converta Base64 em PDF, TXT ou outro arquivo, e arquivos ou texto em Base64.">
+    <link rel="icon" type="image/png" sizes="16x16" href="Imagem/pesquisa.png">
+    <title>Conversor Base64 · Work Tools</title>
+    <script src="Js/theme.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="Style/app.css">
+    <link rel="stylesheet" href="Style/arquivos.css">
+    <link rel="stylesheet" href="Style/base64.css">
+    <script defer src="Js/script.js"></script>
+    <script defer src="Js/base64.js"></script>
+</head>
+<body data-page="base64">
+<div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn menu-btn" data-action="menu" aria-label="Abrir menu"><i class="fa-solid fa-bars"></i></button>
+            <div class="topbar-title">
+                <h1><i class="fa-solid fa-code"></i> Conversor Base64</h1>
+                <p>Base64 para PDF, TXT ou arquivo original, e arquivo/texto para Base64</p>
+            </div>
+            <button id="toggleTheme" class="icon-btn theme-toggle" aria-label="Alternar tema" title="Alternar tema">
+                <i class="fa-solid fa-moon"></i><i class="fa-solid fa-sun"></i>
+            </button>
+        </header>
+
+        <main class="content">
+            <div class="segmented" style="margin-bottom: 18px;">
+                <label><input type="radio" name="modo" value="decodificar" checked><span><i class="fa-solid fa-file-arrow-down"></i> Base64 → Arquivo</span></label>
+                <label><input type="radio" name="modo" value="codificar"><span><i class="fa-solid fa-file-code"></i> Arquivo / Texto → Base64</span></label>
+            </div>
+
+            <!-- ============ DECODIFICAR ============ -->
+            <section id="painelDecodificar" class="card">
+                <div class="card-header" style="margin-bottom: 12px;">
+                    <div>
+                        <h2 class="card-title"><i class="fa-solid fa-code"></i> Base64</h2>
+                        <p class="card-subtitle">Aceita prefixo <span class="mono">data:...;base64,</span>, quebras de linha e Base64 URL-safe.</p>
+                    </div>
+                    <div class="row">
+                        <button class="btn btn-ghost btn-sm" id="btnColar"><i class="fa-regular fa-paste"></i> Colar</button>
+                        <button class="btn btn-ghost btn-sm" id="btnLimpar"><i class="fa-solid fa-eraser"></i> Limpar</button>
+                    </div>
+                </div>
+
+                <div class="editor">
+                    <textarea id="entrada" class="input mono b64-area" placeholder="Cole o Base64 aqui… Ex.: JVBERi0xLjQKJ…" spellcheck="false" autofocus></textarea>
+                    <div class="editor-bar" id="statusBar">
+                        <span id="status" class="muted">Aguardando conteúdo</span>
+                    </div>
+                </div>
+
+                <div class="row mt-3 b64-actions">
+                    <div class="field">
+                        <span class="label">Converter para</span>
+                        <div class="segmented">
+                            <label><input type="radio" name="saida" value="auto" checked><span><i class="fa-solid fa-wand-magic-sparkles"></i> Automático</span></label>
+                            <label><input type="radio" name="saida" value="pdf"><span><i class="fa-regular fa-file-pdf"></i> PDF</span></label>
+                            <label><input type="radio" name="saida" value="txt"><span><i class="fa-regular fa-file-lines"></i> TXT</span></label>
+                        </div>
+                    </div>
+                    <span class="spacer"></span>
+                    <button class="btn btn-primary btn-lg" id="btnConverter"><i class="fa-solid fa-arrow-right-arrow-left"></i> Converter</button>
+                </div>
+                <p class="hint mt-1">Atalho: <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. "Automático" identifica o tipo pelo conteúdo (PDF, imagens, ZIP, XML, JSON…).</p>
+            </section>
+
+            <!-- ============ CODIFICAR ============ -->
+            <section id="painelCodificar" class="hidden">
+                <div class="grid grid-2">
+                    <div class="card">
+                        <h2 class="card-title" style="margin-bottom: 12px;"><i class="fa-solid fa-upload"></i> Origem</h2>
+                        <div class="drop-zone" id="dropArquivo">
+                            <span class="upload-icon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+                            <h3>Arraste um arquivo ou clique</h3>
+                            <p class="upload-hint" id="arquivoInfo">PDF, imagem, TXT, qualquer arquivo</p>
+                            <input type="file" id="inputArquivo" hidden>
+                        </div>
+                        <div class="divider"><span>ou digite um texto</span></div>
+                        <textarea id="textoOrigem" class="input" style="min-height: 140px;" placeholder="Texto para converter em Base64 (UTF-8)…"></textarea>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header" style="margin-bottom: 12px;">
+                            <h2 class="card-title"><i class="fa-solid fa-code"></i> Resultado em Base64</h2>
+                            <label class="switch" title="Adiciona data:tipo;base64, no início">
+                                <input type="checkbox" id="optDataUri">
+                                <span class="track"></span>
+                                Data URI
+                            </label>
+                        </div>
+                        <textarea id="saidaB64" class="input mono b64-area" readonly placeholder="O Base64 aparece aqui…"></textarea>
+                        <div class="row mt-2">
+                            <span class="hint" id="saidaInfo"></span>
+                            <span class="spacer"></span>
+                            <button class="btn btn-secondary btn-sm" id="btnCopiarB64"><i class="fa-regular fa-copy"></i> Copiar</button>
+                            <button class="btn btn-secondary btn-sm" id="btnBaixarB64"><i class="fa-solid fa-download"></i> Baixar .txt</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ MODAL ============ -->
+            <div class="modal" id="modal">
+                <div class="modal-content b64-modal">
+                    <div class="modal-header">
+                        <h3 id="modalTitulo"><i class="fa-solid fa-circle-check"></i> Arquivo pronto</h3>
+                        <button class="modal-close" id="modalFechar" aria-label="Fechar">×</button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="modalAviso"></div>
+                        <div class="field">
+                            <label class="label" for="nomeArquivo">Nome do arquivo</label>
+                            <div class="name-row">
+                                <input id="nomeArquivo" class="input" type="text" spellcheck="false">
+                                <span class="badge" id="extArquivo">.pdf</span>
+                            </div>
+                        </div>
+                        <div class="file-meta" id="modalMeta"></div>
+                        <div id="modalPreview" class="preview"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-ghost" id="btnBaixarOriginal" title="Salva o Base64 colado como .txt"><i class="fa-solid fa-code"></i> Baixar Base64 (.txt)</button>
+                        <span class="spacer"></span>
+                        <button class="btn btn-secondary hidden" id="btnCopiarTexto"><i class="fa-regular fa-copy"></i> Copiar texto</button>
+                        <button class="btn btn-secondary hidden" id="btnAbrir"><i class="fa-solid fa-up-right-from-square"></i> Abrir</button>
+                        <button class="btn btn-primary" id="btnBaixar"><i class="fa-solid fa-download"></i> Baixar</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <span>Work Tools</span>
+            <span>Tudo é processado no seu navegador; nada é enviado.</span>
+        </footer>
+    </div>
+</div>
+</body>
+</html>

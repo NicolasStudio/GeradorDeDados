@@ -3,217 +3,143 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Calculadora de intervalo entre datas - Ferramenta profissional para cálculo preciso de períodos">
+    <meta name="description" content="Calculadora de datas: intervalo, dias úteis, feriados, anos bissextos e soma de dias.">
     <link rel="icon" type="image/png" sizes="16x16" href="Imagem/pesquisa.png">
-    <title>Calculadora de Datas | Work tools</title>
-
-    <link rel="stylesheet" href="Style/Styles.css">
+    <title>Calculadora de Datas · Work Tools</title>
+    <script src="Js/theme.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="Style/app.css">
     <link rel="stylesheet" href="Style/contadorData.css">
-    <link rel="stylesheet" href="Style/styleHeader.css">
-    <link rel="stylesheet" href="Style/styleFooter.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script defer src="Js/script.js"></script>
     <script defer src="Js/contadorData.js"></script>
 </head>
-<body>
-    <header class="main-header">
-        <div class="container header-content">
-            <button class="back-button" onclick="window.location.href='index.html'">
-                <i class="fas fa-arrow-left"></i>
+<body data-page="datas">
+<div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn menu-btn" data-action="menu" aria-label="Abrir menu"><i class="fa-solid fa-bars"></i></button>
+            <div class="topbar-title">
+                <h1><i class="fa-solid fa-calendar-days"></i> Calculadora de Datas</h1>
+                <p>Intervalos com anos bissextos, dias úteis e feriados nacionais</p>
+            </div>
+            <button id="toggleTheme" class="icon-btn theme-toggle" aria-label="Alternar tema" title="Alternar tema">
+                <i class="fa-solid fa-moon"></i><i class="fa-solid fa-sun"></i>
             </button>
-            <div class="page-header-title">
-                <h1 class="page-title">
-                    <i class="fas fa-calendar-alt"></i> Calculadora de Datas
-                </h1>
-                <p class="page-subtitle"><center>Cálculo preciso de intervalos temporais</center></p>
-            </div>
-            <button id="toggleTheme" class="toggle-theme" aria-label="Alternar tema">
-                <i class="fas fa-moon"></i>
-            </button>
-        </div>
-    </header>
+        </header>
 
-    <main class="page-container">
-        <div class="content-card">
-            <div class="card-header">
-                <h2 class="card-title">
-                    <i class="fas fa-calculator"></i> Calcular Intervalo
-                </h2>
-                <p class="card-description">
-                    Selecione duas datas para calcular o período entre elas com precisão.
-                </p>
+        <main class="content">
+            <div class="segmented" role="tablist" style="margin-bottom: 18px;">
+                <label><input type="radio" name="modo" value="intervalo" checked><span><i class="fa-solid fa-arrows-left-right"></i> Intervalo entre datas</span></label>
+                <label><input type="radio" name="modo" value="somar"><span><i class="fa-solid fa-plus-minus"></i> Somar / subtrair</span></label>
             </div>
 
-            <div class="date-selector">
-                <div class="date-input-group">
-                    <div class="date-input">
-                        <label class="form-label">
-                            <i class="fas fa-calendar-plus"></i> Data Inicial
-                        </label>
-                        <div class="date-input-wrapper">
-                            <input type="date" id="dataInicial" name="dataInicial" class="form-control date-picker">
-                            <button class="date-today" onclick="definirDataAtual('dataInicial')" type="button">
-                                <i class="fas fa-bolt"></i> Hoje
-                            </button>
-                        </div>
-                        <div class="date-display" id="displayDataInicial">--/--/----</div>
-                    </div>
-
-                    <div class="date-separator">
-                        <i class="fas fa-arrow-right"></i>
-                    </div>
-
-                    <div class="date-input">
-                        <label class="form-label">
-                            <i class="fas fa-calendar-check"></i> Data Final
-                        </label>
-                        <div class="date-input-wrapper">
-                            <input type="date" id="dataFinal" name="dataFinal" class="form-control date-picker">
-                            <button class="date-today" onclick="definirDataAtual('dataFinal')" type="button">
-                                <i class="fas fa-bolt"></i> Hoje
-                            </button>
-                        </div>
-                        <div class="date-display" id="displayDataFinal">--/--/----</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="options-section">
-                <h3 class="section-title">
-                    <i class="fas fa-sliders-h"></i> Configurações
-                </h3>
-                
-                <div class="options-grid">
-                    <div class="option-item">
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="incluirBissexto" checked>
-                            <i class="fas fa-calendar-star"></i> Incluir cálculo de ano bissexto
-                        </label>
-                        <p class="option-description">Considera anos com 366 dias no cálculo preciso</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="action-buttons">
-                <button class="btn btn-primary btn-large" onclick="contar()">
-                    <i class="fas fa-calculator"></i> Calcular Intervalo
-                </button>
-                <button class="btn btn-secondary" onclick="limparCampoData()">
-                    <i class="fas fa-eraser"></i> Limpar Datas
-                </button>
-            </div>
-
-            <div class="results-section" id="resultsSection" style="display: none;">
-                <h3 class="section-title">
-                    <i class="fas fa-chart-line"></i> Resultado do Cálculo
-                </h3>
-                
-                <div class="results-grid">
-                    <div class="result-card main-result">
-                        <div class="result-icon">
-                            <i class="fas fa-clock"></i>
-                        </div>
-                        <div class="result-content">
-                            <h4>Intervalo Total</h4>
-                            <div class="result-value">
-                                <span id="resultadoAnos">0</span> anos, 
-                                <span id="resultadoMeses">0</span> meses e 
-                                <span id="resultadoDias">0</span> dias
+            <!-- ============ INTERVALO ============ -->
+            <div id="painelIntervalo">
+                <div class="layout-aside">
+                    <section class="card">
+                        <div class="date-pair">
+                            <div class="field">
+                                <label class="label" for="dataInicial">Data inicial</label>
+                                <div class="date-row">
+                                    <input type="date" id="dataInicial" class="input">
+                                    <button class="btn btn-secondary btn-sm" data-hoje="dataInicial">Hoje</button>
+                                </div>
+                                <span class="hint" id="semanaInicial">&nbsp;</span>
+                            </div>
+                            <button class="icon-btn swap" id="btnInverter" title="Inverter datas"><i class="fa-solid fa-right-left"></i></button>
+                            <div class="field">
+                                <label class="label" for="dataFinal">Data final</label>
+                                <div class="date-row">
+                                    <input type="date" id="dataFinal" class="input">
+                                    <button class="btn btn-secondary btn-sm" data-hoje="dataFinal">Hoje</button>
+                                </div>
+                                <span class="hint" id="semanaFinal">&nbsp;</span>
                             </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="detailed-results">
-                    <h4 class="subsection-title">
-                        <i class="fas fa-info-circle"></i> Detalhamento
-                    </h4>
-                    
-                    <div class="detail-grid">
-                        <div class="detail-item">
-                            <span class="detail-label">Data Inicial:</span>
-                            <span class="detail-value" id="detailDataInicial">--/--/----</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Data Final:</span>
-                            <span class="detail-value" id="detailDataFinal">--/--/----</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Meses Completos:</span>
-                            <span class="detail-value" id="mesesCompletos">0</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Dias Restantes:</span>
-                            <span class="detail-value" id="diasRestantes">0</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Dias Totais:</span>
-                            <span class="detail-value" id="resultadoTotal">0</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Dias Úteis:</span>
-                            <span class="detail-value" id="diasUteis">0</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Anos Bissextos:</span>
-                            <span class="detail-value" id="anosBissextos">0</span>
-                        </div>
-                        <div class="detail-item">
-                            <span class="detail-label">Configuração:</span>
-                            <span class="detail-value" id="configInfo">Ano comum</span>
-                        </div>
-                    </div>
-                </div>
+                        <div id="resultadoIntervalo" class="mt-3"></div>
+                    </section>
 
-                <div class="export-section">
-                    <button class="btn btn-secondary" onclick="exportarResultados()">
-                        <i class="fas fa-download"></i> Exportar Resultados
-                    </button>
-                    <button class="btn btn-text" onclick="copiarResultados()">
-                        <i class="fas fa-copy"></i> Copiar Resultado
-                    </button>
+                    <aside class="card">
+                        <h2 class="card-title" style="margin-bottom: 12px;"><i class="fa-solid fa-sliders"></i> Opções</h2>
+                        <div class="stack" style="gap: 4px;">
+                            <label class="check"><input type="checkbox" id="optInclusivo">
+                                <span>Incluir o dia final <small>Conta de 01/01 a 01/01 como 1 dia</small></span></label>
+                            <label class="check"><input type="checkbox" id="optSem29">
+                                <span>Desconsiderar 29 de fevereiro <small>Ano comercial de 365 dias no total de dias</small></span></label>
+                            <label class="check"><input type="checkbox" id="optFeriados" checked>
+                                <span>Descontar feriados nacionais <small>Nos dias úteis (inclui Sexta-feira Santa)</small></span></label>
+                            <label class="check"><input type="checkbox" id="optFacultativos">
+                                <span>Carnaval e Corpus Christi <small>Tratar pontos facultativos como feriado</small></span></label>
+                        </div>
+                    </aside>
                 </div>
             </div>
-        </div>
 
-        <div class="content-card info-card">
-            <h3 class="card-title">
-                <i class="fas fa-lightbulb"></i> Sobre Anos Bissextos
-            </h3>
-            <div class="info-content">
-                <div class="info-item">
-                    <i class="fas fa-calendar-star"></i>
+            <!-- ============ SOMAR ============ -->
+            <div id="painelSomar" class="hidden">
+                <section class="card">
+                    <div class="sum-grid">
+                        <div class="field">
+                            <label class="label" for="dataBase">Data base</label>
+                            <div class="date-row">
+                                <input type="date" id="dataBase" class="input">
+                                <button class="btn btn-secondary btn-sm" data-hoje="dataBase">Hoje</button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="label">Operação</label>
+                            <div class="segmented">
+                                <label><input type="radio" name="operacao" value="1" checked><span><i class="fa-solid fa-plus"></i> Somar</span></label>
+                                <label><input type="radio" name="operacao" value="-1"><span><i class="fa-solid fa-minus"></i> Subtrair</span></label>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="label" for="quantidade">Quantidade</label>
+                            <input type="number" id="quantidade" class="input" min="0" value="30">
+                        </div>
+                        <div class="field">
+                            <label class="label" for="unidade">Unidade</label>
+                            <select id="unidade" class="input">
+                                <option value="dias">Dias corridos</option>
+                                <option value="uteis">Dias úteis</option>
+                                <option value="semanas">Semanas</option>
+                                <option value="meses">Meses</option>
+                                <option value="anos">Anos</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="hint mt-1" id="hintUteis">Dias úteis usam as opções de feriado da aba "Intervalo entre datas".</p>
+                    <div id="resultadoSoma" class="mt-3"></div>
+                </section>
+            </div>
+
+            <section class="card mt-3">
+                <h2 class="card-title" style="margin-bottom: 10px;"><i class="fa-regular fa-lightbulb"></i> Como o cálculo funciona</h2>
+                <div class="grid grid-3 explain">
                     <div>
-                        <h4>O que é um Ano Bissexto?</h4>
-                        <p>Um ano bissexto possui 366 dias em vez de 365. O dia extra (29 de fevereiro) é adicionado para corrigir a diferença entre o ano calendário (365 dias) e o ano solar (aproximadamente 365,2422 dias).</p>
+                        <h4>Anos bissextos</h4>
+                        <p>Divisível por 4, exceto os divisíveis por 100 que não são divisíveis por 400 (2000 é bissexto, 2100 não). Só entram na conta os 29/02 que caem <em>dentro</em> do intervalo.</p>
                     </div>
-                </div>
-                <div class="info-item">
-                    <i class="fas fa-calculator"></i>
                     <div>
-                        <h4>Como identificar um Ano Bissexto?</h4>
-                        <p>Um ano é bissexto se for divisível por 4, exceto anos divisíveis por 100, a menos que também sejam divisíveis por 400. Exemplo: 2024 (sim), 2100 (não), 2000 (sim).</p>
+                        <h4>Anos, meses e dias</h4>
+                        <p>Avança mês a mês a partir da data inicial. Se o dia não existir no mês (ex.: 31/01 + 1 mês), usa o último dia do mês: 28/02 ou 29/02.</p>
+                    </div>
+                    <div>
+                        <h4>Dias úteis</h4>
+                        <p>Segunda a sexta, descontando feriados nacionais fixos, Sexta-feira Santa e, se marcado, Carnaval e Corpus Christi. 20/11 conta a partir de 2024.</p>
                     </div>
                 </div>
-            </div>
-        </div>
-    </main>
+            </section>
+        </main>
 
-    <footer class="main-footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-logo">
-                    <i class="fas fa-tools"></i>
-                    <span>Work tools</span>
-                </div>
-                <p class="footer-copyright">
-                    &copy; 2024 Calculadora de Datas | Work tools
-                </p>
-                <p class="footer-disclaimer">
-                    Ferramenta profissional para cálculo de intervalos temporais.
-                </p>
-            </div>
-        </div>
-    </footer>
+        <footer class="footer">
+            <span>Work Tools</span>
+            <span>Cálculo feito em datas de calendário, sem influência de fuso horário ou horário de verão.</span>
+        </footer>
+    </div>
+</div>
 </body>
 </html>

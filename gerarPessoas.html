@@ -3,261 +3,127 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Gerador de perfis fictícios - Crie dados de pessoas para testes e desenvolvimento">
+    <meta name="description" content="Gerador de pessoas fictícias com CPF, RG, CNPJ, endereço e contato válidos para testes.">
     <link rel="icon" type="image/png" sizes="16x16" href="Imagem/pesquisa.png">
-    <title>Gerador de Perfis Fictícios | Work tools</title>
-
-    <link rel="stylesheet" href="Style/Styles.css">
-    <link rel="stylesheet" href="Style/styleHeader.css">
-    <link rel="stylesheet" href="Style/styleFooter.css">
-    <link rel="stylesheet" href="Style/gerarPessoas.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Gerador de Pessoas · Work Tools</title>
+    <script src="Js/theme.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="Style/app.css">
     <script defer src="Js/script.js"></script>
     <script defer src="Js/gerarPessoa.js"></script>
 </head>
-<body>
-    <header class="main-header">
-        <div class="container header-content">
-            <button class="back-button" onclick="window.location.href='index.html'">
-                <i class="fas fa-arrow-left"></i>
+<body data-page="pessoas">
+<div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn menu-btn" data-action="menu" aria-label="Abrir menu"><i class="fa-solid fa-bars"></i></button>
+            <div class="topbar-title">
+                <h1><i class="fa-solid fa-id-card"></i> Gerador de Pessoas</h1>
+                <p>Dados fictícios com documentos válidos (dígitos verificadores corretos)</p>
+            </div>
+            <button id="toggleTheme" class="icon-btn theme-toggle" aria-label="Alternar tema" title="Alternar tema">
+                <i class="fa-solid fa-moon"></i><i class="fa-solid fa-sun"></i>
             </button>
-            <div class="page-header-title">
-                <h1 class="page-title">
-                    <i class="fas fa-users"></i> Gerador de Perfis Fictícios
-                </h1>
-                <p class="page-subtitle">Crie dados de pessoas para testes e desenvolvimento</p>
-            </div>
-            <button id="toggleTheme" class="toggle-theme" aria-label="Alternar tema">
-                <i class="fas fa-moon"></i>
-            </button>
-        </div>
-    </header>
+        </header>
 
-    <main class="page-container">
-        <div class="content-card">
-            <div class="card-header">
-                <h2 class="card-title">
-                    <i class="fas fa-user-plus"></i> Gerar Novo Perfil
-                </h2>
-                <p class="card-description">
-                    Clique no botão abaixo para gerar um perfil completo com dados fictícios.
-                </p>
-            </div>
-
-            <div class="action-section">
-                <button class="btn btn-primary btn-large" onclick="gerarPessoa()">
-                    <i class="fas fa-user-plus"></i> Gerar Novo Perfil
-                </button>
-                <button class="btn btn-secondary" onclick="limparCampos()">
-                    <i class="fas fa-eraser"></i> Limpar Todos os Campos
-                </button>
-            </div>
-
-            <div class="profile-section" id="profileSection">
-                <h3 class="section-title">
-                    <i class="fas fa-id-card"></i> Dados do Perfil
-                </h3>
-                
-                <div class="profile-grid">
-                    <!-- Informações Pessoais -->
-                    <div class="profile-group">
-                        <h4 class="group-title">
-                            <i class="fas fa-user"></i> Informações Pessoais
-                        </h4>
-                        
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-signature"></i> Nome Completo
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="nome" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('nome')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-birthday-cake"></i> Data de Nascimento
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="dataNasc" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('dataNasc')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-venus-mars"></i> Gênero
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="genero" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('genero')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
+        <main class="content">
+            <div class="layout-aside">
+                <!-- Perfil -->
+                <section class="card card-flush">
+                    <div class="card-header" style="padding: 18px 22px 0;">
+                        <div>
+                            <h2 class="card-title"><i class="fa-solid fa-user"></i> Perfil gerado</h2>
+                            <p class="card-subtitle">Clique no ícone ao lado de cada campo para copiar. Atalho: <kbd>G</kbd> gera um novo perfil.</p>
                         </div>
                     </div>
-
-                    <!-- Documentos -->
-                    <div class="profile-group">
-                        <h4 class="group-title">
-                            <i class="fas fa-file-alt"></i> Documentos
-                        </h4>
-                        
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-id-card"></i> CPF
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="cpf" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('cpf')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-address-card"></i> RG
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="rg" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('rg')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
+                    <div class="row" style="padding: 0 22px 16px;">
+                        <button class="btn btn-primary" id="btnGerar"><i class="fa-solid fa-rotate"></i> Gerar novo</button>
+                        <button class="btn btn-secondary" id="btnCopiarTudo"><i class="fa-regular fa-copy"></i> Copiar tudo</button>
+                        <button class="btn btn-ghost" id="btnCopiarJson"><i class="fa-solid fa-code"></i> Copiar JSON</button>
                     </div>
+                    <div class="data-list" id="perfil"></div>
+                </section>
 
-                    <!-- Contato -->
-                    <div class="profile-group">
-                        <h4 class="group-title">
-                            <i class="fas fa-address-book"></i> Contato
-                        </h4>
-                        
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-envelope"></i> E-mail
+                <!-- Opções -->
+                <aside class="stack">
+                    <section class="card">
+                        <h2 class="card-title" style="margin-bottom: 14px;"><i class="fa-solid fa-sliders"></i> Opções</h2>
+                        <div class="stack">
+                            <label class="switch">
+                                <input type="checkbox" id="optMascara" checked>
+                                <span class="track"></span>
+                                Com pontuação (máscara)
                             </label>
-                            <div class="input-with-action">
-                                <input type="email" id="email" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('email')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
+
+                            <div class="field">
+                                <label class="label" for="optGenero">Gênero</label>
+                                <select id="optGenero" class="input">
+                                    <option value="">Aleatório</option>
+                                    <option value="M">Masculino</option>
+                                    <option value="F">Feminino</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label class="label" for="optUf">Estado</label>
+                                <select id="optUf" class="input"><option value="">Aleatório</option></select>
+                            </div>
+
+                            <div class="grid grid-2" style="gap: 10px;">
+                                <div class="field">
+                                    <label class="label" for="optIdadeMin">Idade mín.</label>
+                                    <input id="optIdadeMin" class="input" type="number" min="0" max="120" value="18">
+                                </div>
+                                <div class="field">
+                                    <label class="label" for="optIdadeMax">Idade máx.</label>
+                                    <input id="optIdadeMax" class="input" type="number" min="0" max="120" value="70">
+                                </div>
                             </div>
                         </div>
+                    </section>
 
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-phone"></i> Telefone Fixo
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="telFixo" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('telFixo')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
+                    <section class="card">
+                        <h2 class="card-title" style="margin-bottom: 6px;"><i class="fa-solid fa-layer-group"></i> Geração em lote</h2>
+                        <p class="card-subtitle" style="margin-bottom: 14px;">Usa as mesmas opções acima.</p>
+                        <div class="stack">
+                            <div class="field">
+                                <label class="label" for="loteQtd">Quantidade</label>
+                                <input id="loteQtd" class="input" type="number" min="1" max="5000" value="10">
                             </div>
+                            <div class="segmented" role="radiogroup" aria-label="Formato">
+                                <label><input type="radio" name="loteFormato" value="csv" checked><span>CSV</span></label>
+                                <label><input type="radio" name="loteFormato" value="json"><span>JSON</span></label>
+                                <label><input type="radio" name="loteFormato" value="sql"><span>SQL</span></label>
+                            </div>
+                            <button class="btn btn-secondary btn-block" id="btnLote"><i class="fa-solid fa-table"></i> Gerar lote</button>
                         </div>
+                    </section>
+                </aside>
+            </div>
 
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-mobile-alt"></i> Celular
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="telCelular" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('telCelular')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
+            <!-- Resultado do lote -->
+            <section class="card mt-3 hidden" id="loteResultado">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title"><i class="fa-solid fa-table"></i> Lote gerado</h2>
+                        <p class="card-subtitle" id="loteInfo"></p>
                     </div>
-
-                    <!-- Endereço -->
-                    <div class="profile-group">
-                        <h4 class="group-title">
-                            <i class="fas fa-home"></i> Endereço
-                        </h4>
-                        
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-map-marker-alt"></i> Endereço Completo
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="endereco" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('endereco')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-city"></i> Cidade/Estado
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="cidadeEstado" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('cidadeEstado')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="field-group">
-                            <label class="form-label">
-                                <i class="fas fa-mail-bulk"></i> CEP
-                            </label>
-                            <div class="input-with-action">
-                                <input type="text" id="cep" class="form-control pessoa-input" readonly>
-                                <button class="btn-copy" onclick="copiarCampo('cep')">
-                                    <i class="fas fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
+                    <div class="row">
+                        <button class="btn btn-secondary btn-sm" id="btnLoteCopiar"><i class="fa-regular fa-copy"></i> Copiar</button>
+                        <button class="btn btn-primary btn-sm" id="btnLoteBaixar"><i class="fa-solid fa-download"></i> Baixar</button>
                     </div>
                 </div>
+                <div class="table-wrap"><table class="table" id="loteTabela"></table></div>
+            </section>
+        </main>
 
-                <div class="profile-actions">
-                    <button class="btn btn-secondary" onclick="copiarPerfilCompleto()">
-                        <i class="fas fa-copy"></i> Copiar Perfil Completo
-                    </button>
-                    <button class="btn btn-text" onclick="exportarPerfil()">
-                        <i class="fas fa-download"></i> Exportar Perfil
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="content-card info-card">
-            <h3 class="card-title">
-                <i class="fas fa-info-circle"></i> Sobre os Dados Gerados
-            </h3>
-            <div class="info-content">
-                <p><i class="fas fa-check-circle"></i> Todos os dados são gerados aleatoriamente e não correspondem a pessoas reais.</p>
-                <p><i class="fas fa-check-circle"></i> Ideal para testes de sistemas, prototipagem e ambientes de desenvolvimento.</p>
-                <p><i class="fas fa-check-circle"></i> Nenhum dado pessoal real é utilizado ou armazenado.</p>
-            </div>
-        </div>
-    </main>
-
-    <footer class="main-footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-logo">
-                    <i class="fas fa-tools"></i>
-                    <span>Work tools</span>
-                </div>
-                <p class="footer-copyright">
-                    &copy; 2024 Gerador de Perfis Fictícios | Work tools
-                </p>
-                <p class="footer-disclaimer">
-                    Ferramenta para geração de dados fictícios para fins de desenvolvimento e testes.
-                </p>
-            </div>
-        </div>
-    </footer>
+        <footer class="footer">
+            <span>Work Tools</span>
+            <span>Todos os dados são aleatórios e não correspondem a pessoas reais.</span>
+        </footer>
+    </div>
+</div>
 </body>
 </html>

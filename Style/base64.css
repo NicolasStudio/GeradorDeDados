@@ -1,0 +1,44 @@
+.editor {
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color .15s, box-shadow .15s;
+}
+.editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.editor textarea.input { border: none; border-radius: 0; box-shadow: none !important; background: transparent; }
+.editor-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 13px;
+}
+.editor-bar.ok { color: var(--success); }
+.editor-bar.erro { color: var(--danger); }
+.editor-bar .badge { margin-left: 2px; }
+
+.b64-area { min-height: 260px; font-size: 12.5px; line-height: 1.5; word-break: break-all; }
+.b64-actions { align-items: flex-end; }
+
+.divider { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--text-3); font-size: 12px; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+.b64-modal { max-width: 760px; }
+.b64-modal .modal-body { display: flex; flex-direction: column; gap: 14px; }
+.modal-footer .spacer { flex: 1; }
+.name-row { display: flex; align-items: center; gap: 8px; }
+.name-row .badge { height: 38px; padding: 0 12px; font-family: var(--mono); }
+
+.file-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.preview { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-2); }
+.preview:empty { display: none; }
+.preview iframe { width: 100%; height: 52vh; border: 0; display: block; background: #fff; }
+.preview img { max-width: 100%; max-height: 52vh; margin: 0 auto; display: block; }
+.preview textarea { width: 100%; height: 40vh; border: 0; border-radius: 0; resize: vertical; font-family: var(--mono); font-size: 12.5px; background: var(--surface); }
+.preview .empty { padding: 28px; }
+
+@media (max-width: 700px) {
+    .b64-actions { flex-direction: column; align-items: stretch; }
+    .modal-footer { flex-wrap: wrap; }
+}
